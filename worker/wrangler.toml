@@ -1,0 +1,17 @@
+name = "hmpppkn-supabase-keepalive"
+main = "src/index.js"
+compatibility_date = "2026-12-15"
+
+# Setiap 6 jam (UTC). Satu request saja sudah dihitung sebagai aktivitas Supabase.
+[triggers]
+crons = ["0 */6 * * *"]
+
+[vars]
+SUPABASE_URL = "https://uevmgutbavvkfviitufd.supabase.co"
+SUPABASE_KEY = "sb_publishable_-NSPbM0-F_v0XwO3eERZig_hLgGqFv-"
+SUPABASE_TABLE = "site_settings"
+
+# Publishable key aman dipakai di klien. Untuk query REST dengan hak lebih tinggi,
+# simpan secret key sebagai secret Worker (jangan di file ini):
+#   npx wrangler secret put SUPABASE_SECRET_KEY
+# APP_HEALTH_URL dapat diisi lewat dashboard Worker → Settings → Variables.

@@ -19,6 +19,7 @@ use App\Http\Controllers\Api\SuperAdmin\PeriodController as SuperAdminPeriodCont
 use App\Http\Controllers\Api\SuperAdmin\SettingsController as SuperAdminSettingsController;
 use App\Http\Controllers\Api\SuperAdmin\ShowcaseCardController as SuperAdminShowcaseCardController;
 use App\Http\Controllers\Api\SuperAdmin\UserController as SuperAdminUserController;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/settings', [SettingsController::class, 'show']);
@@ -80,8 +81,20 @@ Route::middleware('auth:sanctum')->group(function () {
     });
 });
 
-Route::get('/health', fn () => response()->json([
-    'status' => 'ok',
-    'app' => 'kabinet-aksara-api',
-    'time' => now()->toIso8601String(),
-]));
+Route::get('/health', function () {
+    try {
+        DB::select('select 1');
+        $database = 'ok';
+        $status = 200;
+    } catch (Throwable) {
+        $database = 'error';
+        $status = 503;
+    }
+
+    return response()->json([
+        'status' => $database === 'ok' ? 'ok' : 'degraded',
+        'database' => $database,
+        'app' => 'kabinet-aksara-api',
+        'time' => now()->toIso8601String(),
+    ], $status);
+});

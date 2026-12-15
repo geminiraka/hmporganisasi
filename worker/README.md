@@ -1,0 +1,110 @@
+# Cloudflare Worker — Supabase keep-alive
+
+Worker kecil yang menjaga proyek Supabase Free tetap aktif. Supabase mempause proyek
+setelah sekitar 7 hari tanpa aktivitas; satu request API setiap beberapa jam sudah
+menghitung sebagai aktivitas. Worker ini berjalan lewat **Cron Trigger setiap 6 jam**
+dan juga menyediakan URL untuk pengecekan manual.
+
+## Apa yang dipanggil
+
+Secara default worker memanggil dua endpoint Supabase memakai publishable key:
+
+| Endpoint | Kegunaan |
+| --- | --- |
+| `GET /auth/v1/health` | Memastikan layanan auth hidup dan proyek menerima request |
+| `GET /storage/v1/bucket` | Request terautentikasi ke Storage API (menyentuh layanan proyek) |
+
+Opsional, bila secret key diisi:
+
+| Variabel | Kegunaan |
+| --- | --- |
+| `SUPABASE_SECRET_KEY` | Menjalankan `GET /rest/v1/site_settings?select=id&limit=1` ke database |
+| `APP_HEALTH_URL` | Memanggil health API Laravel (menjalankan `select 1` ke Supabase) |
+
+Worker **tidak** menyimpan kata sandi database dan tidak memakai service role key kecuali
+Anda sendiri yang mengisinya.
+
+## Deploy
+
+Prasyarat: akun Cloudflare (Worker Free sudah mendukung Cron Trigger) dan Node.js 22+.
+
+```powershell
+cd worker
+npm.cmd install
+npx wrangler login
+npm.cmd run deploy
+```
+
+Publishable key sudah ada di `wrangler.toml` (`[vars]`) karena memang aman dipakai di klien.
+Setelah deploy, Wrangler menampilkan URL seperti
+`https://hmpppkn-supabase-keepalive.<subdomain>.workers.dev`.
+
+Buka URL tersebut di browser: respons `200` berisi status tiap pemeriksaan. Cron otomatis
+berjalan setiap 6 jam (`0 */6 * * *` UTC). Pantau lewat:
+
+```powershell
+npm.cmd run tail
+```
+
+### Deploy otomatis lewat GitHub Actions
+
+Workflow `.github/workflows/deploy-worker.yml` men-deploy worker setiap ada perubahan di
+`worker/`. Tambahkan dua repository secret di GitHub:
+
+| Secret | Isi |
+| --- | --- |
+| `CLOUDFLARE_API_TOKEN` | Token dengan izin **Workers Scripts: Edit** |
+| `CLOUDFLARE_ACCOUNT_ID` | Account ID Cloudflare (Dashboard → Workers & Pages) |
+
+Workflow juga bisa dijalankan manual dari tab **Actions** → **Deploy Supabase keep-alive worker**
+→ **Run workflow**.
+
+## Variabel opsional
+
+```powershell
+# Query REST nyata ke database (butuh secret/service key dari Dashboard → Settings → API Keys)
+npx wrangler secret put SUPABASE_SECRET_KEY
+
+# Setelah API Laravel dideploy, arahkan worker ke endpoint health-nya
+npx wrangler secret put APP_HEALTH_URL
+# nilai: https://domain-api-anda/api/health
+```
+
+`APP_HEALTH_URL` adalah cara paling kuat karena Laravel menjalankan `select 1` ke database.
+
+## Uji lokal
+
+```powershell
+cd worker
+Copy-Item .dev.vars.example .dev.vars
+npm.cmd test
+npm.cmd run dev
+# lalu buka http://127.0.0.1:8787 dan cek respons JSON
+```
+
+Cek cepat ke Supabase tanpa menjalankan Worker:
+
+```powershell
+$env:SUPABASE_URL="https://uevmgutbavvkfviitufd.supabase.co"
+$env:SUPABASE_KEY="sb_publishable_-NSPbM0-F_v0XwO3eERZig_hLgGqFv-"
+npm.cmd run check
+```
+
+Endpoint health Laravel tersedia di `/api/health` dan menjalankan `select 1` ke database. Setelah
+API dideploy, isi `APP_HEALTH_URL` agar worker juga memicu query database setiap cron.
+
+Untuk mencoba handler cron saat `wrangler dev`:
+
+```powershell
+npx wrangler dev --test-scheduled
+# http://127.0.0.1:8787/__scheduled?cron=0+*/6+*+*+*
+```
+
+## Catatan
+
+- Supabase dapat mengubah kebijakan pause; worker ini bukan jaminan resmi.
+- Semua request hanya membaca; tidak ada data yang diubah.
+- Bila proyek sudah terlanjur paused, worker tidak bisa membangunkan otomatis. Buka
+  dashboard Supabase → **Restore project**, lalu worker akan menjaga siklus berikutnya.
+- Cloudflare Worker Free memiliki kuota request harian; dengan 2–4 request per 6 jam,
+  pemakaiannya sangat kecil.

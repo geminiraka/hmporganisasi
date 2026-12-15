@@ -1,0 +1,8 @@
+# Publishable key ada di wrangler.toml. File ini opsional untuk override lokal.
+# SUPABASE_KEY=sb_publishable_...
+
+# Opsional: secret/service role key agar worker juga menjalankan query REST.
+# SUPABASE_SECRET_KEY=
+
+# Opsional: URL health API Laravel yang menjalankan `select 1` ke database.
+# APP_HEALTH_URL=https://contoh.com/api/health

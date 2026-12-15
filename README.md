@@ -15,6 +15,7 @@ agenda berasal dari seeder, bukan data sekolah sungguhan.
 | `api/` | Laravel 13, Sanctum, SQLite, PHP 8.3+ | 8123 |
 | `presensi/` | Go 1.24, standard library, JSON file | 8081 |
 | `web/` | React 19, Vite 8, Tailwind 4, React Router 7 | 5173 |
+| `worker/` | Cloudflare Worker, cron keep-alive Supabase | — |
 
 Laravel adalah sumber data dan otentikasi. Go menangani roster presensi, pencatatan kehadiran,
 statistik per divisi, dan ekspor CSV; Laravel mem-proxy permintaan presensi dan mencerminkan
@@ -109,6 +110,23 @@ Query ke region Sydney dari jaringan lokal memakan sekitar 0,8 detik per query, 
 - Setiap request terautentikasi tetap memeriksa token dan pengguna (sekitar 4 detik). Untuk
   produksi, jalankan API di region yang sama dengan Supabase (Sydney) agar latensi turun drastis.
 
+### Keep-alive dengan Cloudflare Worker
+
+Supabase Free mempause proyek setelah sekitar 7 hari tanpa aktivitas. Folder `worker/` berisi
+Cloudflare Worker yang berjalan lewat **Cron Trigger setiap 6 jam** dan memanggil endpoint
+Supabase (`/auth/v1/health` dan `/storage/v1/bucket`), sehingga proyek tetap menerima request.
+Worker juga menyediakan URL untuk pengecekan manual dan dapat diarahkan ke `/api/health` Laravel
+yang menjalankan `select 1` ke database.
+
+Panduan deploy ada di [`worker/README.md`](worker/README.md). Ringkasnya:
+
+```powershell
+cd worker
+npm.cmd install
+npx wrangler login
+npm.cmd run deploy
+```
+
 ### Memindahkan database lain
 
 1. Buka Dashboard Supabase → **Connect**, salin connection string **Session pooler**.
@@ -167,6 +185,9 @@ web/
   src/components/                  header, footer, komponen UI
   src/admin/                       mesin CRUD generik
   src/index.css                    token desain dan komponen
+worker/
+  src/index.js                     cron & endpoint keep-alive Supabase
+  wrangler.toml                    jadwal cron dan variabel non-rahasia
 start.ps1                          launcher tiga layanan
 ```
 
@@ -175,7 +196,7 @@ start.ps1                          launcher tiga layanan
 Semua endpoint berada di bawah `/api`.
 
 - Publik: `/overview`, `/members`, `/divisions`, `/divisions/{slug}`, `/programs`, `/events`,
-  `/posts`, `/posts/{slug}`, `/aspirations` (POST), `/aspirations/answered`.
+  `/posts`, `/posts/{slug}`, `/aspirations` (POST), `/aspirations/answered`, `/health`.
 - Auth: `/auth/login`, `/auth/logout`, `/me`, `/me/presensi`.
 - Admin: `/admin/overview`, `/admin/members`, `/admin/programs`, `/admin/events`, `/admin/posts`,
   `/admin/aspirations`, serta `/admin/events/{event}/presensi/*`.
