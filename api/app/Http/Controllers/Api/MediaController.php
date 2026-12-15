@@ -49,8 +49,8 @@ class MediaController extends Controller
         ]);
 
         $kind = $data['kind'] ?? 'general';
-        $maxImage = env('VERCEL') ? 4096 : 8192;
-        $maxVideo = env('VERCEL') ? 4096 : 32768;
+        $maxImage = env('VERCEL') ? 3500 : 8192;
+        $maxVideo = env('VERCEL') ? 4000 : 32768;
 
         $request->validate([
             'file' => $kind === 'video'

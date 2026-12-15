@@ -30,7 +30,7 @@ class FontController extends Controller
             'font' => [
                 'required',
                 'file',
-                'max:'.(env('VERCEL') ? 4096 : 20480),
+                'max:'.(env('VERCEL') ? 3500 : 20480),
                 function (string $attribute, mixed $value, Closure $fail): void {
                     $allowedExtensions = ['ttf', 'otf', 'woff', 'woff2'];
                     $allowedMimes = [
