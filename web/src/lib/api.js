@@ -1,0 +1,136 @@
+const TOKEN_KEY = 'aksara.token'
+
+export const tokenStore = {
+  get() {
+    try {
+      return localStorage.getItem(TOKEN_KEY)
+    } catch {
+      return null
+    }
+  },
+  set(token) {
+    try {
+      localStorage.setItem(TOKEN_KEY, token)
+    } catch {
+      /* localStorage bisa diblokir di mode privat; sesi tetap jalan di memori. */
+    }
+  },
+  clear() {
+    try {
+      localStorage.removeItem(TOKEN_KEY)
+    } catch {
+      /* abaikan */
+    }
+  },
+}
+
+export class ApiError extends Error {
+  constructor(message, status, errors = {}) {
+    super(message)
+    this.name = 'ApiError'
+    this.status = status
+    this.errors = errors
+  }
+}
+
+export async function api(path, { method = 'GET', body, auth = true } = {}) {
+  const headers = { Accept: 'application/json' }
+  const isForm = typeof FormData !== 'undefined' && body instanceof FormData
+
+  if (body !== undefined && !isForm) {
+    headers['Content-Type'] = 'application/json'
+  }
+
+  const token = tokenStore.get()
+  if (auth && token) {
+    headers.Authorization = `Bearer ${token}`
+  }
+
+  let response
+  try {
+    response = await fetch(`/api${path}`, {
+      method,
+      headers,
+      body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
+    })
+  } catch {
+    throw new ApiError(
+      'Server tidak dapat dihubungi. Pastikan API Laravel berjalan di port 8123.',
+      0,
+    )
+  }
+
+  let payload = null
+  const text = await response.text()
+  if (text) {
+    try {
+      payload = JSON.parse(text)
+    } catch {
+      payload = null
+    }
+  }
+
+  if (!response.ok) {
+    if (response.status === 401 && auth) {
+      tokenStore.clear()
+      window.dispatchEvent(new Event('auth:expired'))
+    }
+
+    throw new ApiError(
+      payload?.message || 'Permintaan tidak dapat diproses.',
+      response.status,
+      payload?.errors || {},
+    )
+  }
+
+  return payload
+}
+
+export function mediaUrl(path) {
+  if (!path) return null
+  if (/^(https?:|data:|blob:)/.test(path)) return path
+  if (path.startsWith('/api/')) return path
+  return `/api/media/${path.replace(/^\/+/, '')}`
+}
+
+export async function uploadImage(file, kind = 'general') {
+  const data = new FormData()
+  data.append('file', file)
+  data.append('kind', kind)
+  return api('/media', { method: 'POST', body: data })
+}
+
+export async function uploadVideo(file) {
+  const data = new FormData()
+  data.append('file', file)
+  data.append('kind', 'video')
+  return api('/media', { method: 'POST', body: data })
+}
+
+export async function downloadFile(path, filename) {
+  const token = tokenStore.get()
+  const response = await fetch(`/api${path}`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  })
+
+  if (!response.ok) {
+    let message = 'Berkas tidak dapat diunduh.'
+    try {
+      const payload = await response.json()
+      message = payload?.message || message
+    } catch {
+      /* biarkan pesan bawaan */
+    }
+    throw new ApiError(message, response.status)
+  }
+
+  const blob = await response.blob()
+  const url = URL.createObjectURL(blob)
+  const anchor = document.createElement('a')
+  anchor.href = url
+  anchor.download = filename
+  document.body.appendChild(anchor)
+  anchor.click()
+  anchor.remove()
+  URL.revokeObjectURL(url)
+}

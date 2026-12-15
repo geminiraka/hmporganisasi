@@ -1,0 +1,25 @@
+# Dependensi
+api/vendor/
+web/node_modules/
+presensi/data/
+
+# Rahasia dan basis data lokal
+api/.env
+api/.env.backup
+api/database/*.sqlite
+api/database/*.sqlite-journal
+web/.env
+web/.env.local
+web/.env.*.local
+
+# Hasil build dan alat desain
+web/dist/
+.hallmark/
+presensi/*.exe
+
+# Berkas sistem dan editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log
