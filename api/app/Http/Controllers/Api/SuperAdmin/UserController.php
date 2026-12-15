@@ -3,12 +3,16 @@
 namespace App\Http\Controllers\Api\SuperAdmin;
 
 use App\Http\Controllers\Controller;
+use App\Mail\PasswordChanged;
 use App\Models\Member;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Throwable;
 
 class UserController extends Controller
 {
@@ -16,7 +20,10 @@ class UserController extends Controller
 
     public function index()
     {
-        $users = User::with('member.division')->orderBy('name')->get();
+        $users = User::with('member.division')
+            ->select(['id', 'name', 'email', 'role', 'created_at', 'password_changed_at'])
+            ->orderBy('name')
+            ->get();
 
         return response()->json([
             'data' => $users->map(fn (User $user) => $this->present($user)),
@@ -67,7 +74,9 @@ class UserController extends Controller
                 'name' => $payload['name'],
                 'email' => $payload['email'],
                 'role' => $payload['role'],
-                ...($payload['password'] ? ['password' => Hash::make($payload['password'])] : []),
+                ...($payload['password']
+                    ? ['password' => $payload['password'], 'password_changed_at' => now()]
+                    : []),
             ]);
 
             Member::where('user_id', $user->id)
@@ -82,6 +91,58 @@ class UserController extends Controller
         return response()->json([
             'message' => 'Akun pengguna diperbarui.',
             'data' => $this->present($user->refresh()->load('member.division')),
+        ]);
+    }
+
+    public function resetPassword(Request $request, User $user)
+    {
+        $payload = $request->validate([
+            'password' => ['sometimes', 'nullable', 'string', 'min:8', 'max:100'],
+        ]);
+
+        $isSelf = $request->user()->is($user);
+        $plainPassword = $payload['password'] ?? Str::password(12, symbols: false);
+
+        $user->update([
+            'password' => $plainPassword,
+            'password_changed_at' => now(),
+        ]);
+
+        if ($isSelf) {
+            $currentTokenId = $request->user()->currentAccessToken()?->id;
+            $user->tokens()
+                ->when($currentTokenId, fn ($query) => $query->whereKeyNot($currentTokenId))
+                ->delete();
+        } else {
+            $user->tokens()->delete();
+        }
+
+        $loginUrl = rtrim((string) (env('FRONTEND_URL') ?: config('app.url')), '/').'/masuk';
+        $mailSent = false;
+
+        if (filled($user->email)) {
+            try {
+                Mail::to($user->email)->send(new PasswordChanged(
+                    recipientName: $user->name,
+                    recipientEmail: $user->email,
+                    newPassword: $plainPassword,
+                    loginUrl: $loginUrl,
+                ));
+                $mailSent = true;
+            } catch (Throwable $exception) {
+                report($exception);
+            }
+        }
+
+        return response()->json([
+            'message' => $mailSent
+                ? 'Kata sandi diperbarui dan dikirim ke surel pengguna.'
+                : 'Kata sandi diperbarui, tetapi surel gagal dikirim. Sampaikan sandi berikut secara langsung.',
+            'data' => [
+                'user' => $this->present($user->refresh()->load('member.division')),
+                'email_sent' => $mailSent,
+                'temporary_password' => $mailSent ? null : $plainPassword,
+            ],
         ]);
     }
 
@@ -117,6 +178,7 @@ class UserController extends Controller
                 'division' => $user->member->division?->short_name,
             ] : null,
             'created_at' => $user->created_at?->toIso8601String(),
+            'password_changed_at' => $user->password_changed_at?->toIso8601String(),
         ];
     }
 

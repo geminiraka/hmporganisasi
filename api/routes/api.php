@@ -45,6 +45,7 @@ Route::post('/auth/login', [AuthController::class, 'login'])->middleware('thrott
 
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/me', [AuthController::class, 'me']);
+    Route::put('/me/password', [MeController::class, 'updatePassword']);
     Route::post('/auth/logout', [AuthController::class, 'logout']);
     Route::get('/me/presensi', [MeController::class, 'presensi']);
 
@@ -84,6 +85,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::apiResource('periods', SuperAdminPeriodController::class)->except(['show']);
         Route::post('/periods/{period}/activate', [SuperAdminPeriodController::class, 'activate']);
         Route::apiResource('users', SuperAdminUserController::class)->except(['show']);
+        Route::post('/users/{user}/password', [SuperAdminUserController::class, 'resetPassword']);
 
         Route::get('/registrations', [SuperAdminRegistrationController::class, 'index']);
         Route::post('/registrations/{registration}/approve', [SuperAdminRegistrationController::class, 'approve']);

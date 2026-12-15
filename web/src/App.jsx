@@ -4,6 +4,7 @@ import { memberResource, postResource, programResource, eventResource } from './
 import ResourcePage from './admin/ResourcePage'
 import { useAuth } from './lib/auth'
 import Agenda from './pages/Agenda'
+import Akun from './pages/Akun'
 import Aspirasi from './pages/Aspirasi'
 import Daftar from './pages/Daftar'
 import Dashboard from './pages/Dashboard'
@@ -97,6 +98,15 @@ export default function App() {
 
       <Route path="/masuk" element={<Masuk />} />
       <Route path="/daftar" element={<Daftar />} />
+
+      <Route
+        path="/akun"
+        element={
+          <RequireAuth>
+            <Akun />
+          </RequireAuth>
+        }
+      />
 
       <Route
         path="/app"

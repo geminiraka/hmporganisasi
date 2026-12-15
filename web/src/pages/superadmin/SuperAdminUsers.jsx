@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { KeyRound, Plus, Search, ShieldCheck, UserRound } from 'lucide-react'
 import { ErrorNote, Loading, Modal } from '../../components/ui'
 import { api } from '../../lib/api'
+import { formatDate } from '../../lib/format'
 import { useApi } from '../../lib/useApi'
 
 const roleOptions = [
@@ -34,6 +35,10 @@ export default function SuperAdminUsers() {
   const [formError, setFormError] = useState(null)
   const [saving, setSaving] = useState(false)
   const [deleting, setDeleting] = useState(null)
+  const [resetTarget, setResetTarget] = useState(null)
+  const [resetValue, setResetValue] = useState('')
+  const [resetError, setResetError] = useState(null)
+  const [resetBusy, setResetBusy] = useState(false)
   const [notice, setNotice] = useState(null)
 
   const users = usersApi.data?.data ?? []
@@ -124,6 +129,38 @@ export default function SuperAdminUsers() {
     }
   }
 
+  const openReset = (user) => {
+    setResetTarget(user)
+    setResetValue('')
+    setResetError(null)
+  }
+
+  const resetPassword = async () => {
+    if (!resetTarget) return
+    setResetBusy(true)
+    setResetError(null)
+
+    try {
+      const payload = await api(`/superadmin/users/${resetTarget.id}/password`, {
+        method: 'POST',
+        body: resetValue.trim() ? { password: resetValue.trim() } : {},
+      })
+      const temporary = payload.data?.temporary_password
+      setNotice(
+        `${payload.message}${
+          temporary ? ` Sandi sementara untuk ${resetTarget.email}: ${temporary}` : ''
+        }`,
+      )
+      setResetTarget(null)
+      setResetValue('')
+      usersApi.reload()
+    } catch (requestError) {
+      setResetError(requestError)
+    } finally {
+      setResetBusy(false)
+    }
+  }
+
   return (
     <section>
       <header className="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-5">
@@ -201,6 +238,12 @@ export default function SuperAdminUsers() {
               <div className="min-w-[12rem] flex-1">
                 <p className="text-sm font-semibold leading-snug">{user.name}</p>
                 <p className="mt-0.5 break-all text-xs text-ink-3">{user.email}</p>
+                <p className="mt-1 text-[10px] text-ink-3">
+                  Sandi:{' '}
+                  {user.password_changed_at
+                    ? `diubah ${formatDate(user.password_changed_at)}`
+                    : 'belum pernah diubah'}
+                </p>
               </div>
 
               <span
@@ -226,6 +269,13 @@ export default function SuperAdminUsers() {
               </div>
 
               <div className="ml-auto flex shrink-0 items-center gap-4 text-xs">
+                <button
+                  type="button"
+                  onClick={() => openReset(user)}
+                  className="text-ink-2 underline-offset-4 hover:text-forest hover:underline"
+                >
+                  Sandi
+                </button>
                 <button
                   type="button"
                   onClick={() => openEdit(user)}
@@ -361,6 +411,61 @@ export default function SuperAdminUsers() {
             </button>
           </div>
         </form>
+      </Modal>
+
+      <Modal
+        open={Boolean(resetTarget)}
+        onClose={() => setResetTarget(null)}
+        title="Atur ulang kata sandi"
+        description={resetTarget ? `${resetTarget.name} · ${resetTarget.email}` : ''}
+      >
+        <div className="space-y-4">
+          {resetError ? <ErrorNote error={resetError} /> : null}
+          <label className="block">
+            <span className="field-label">Kata sandi baru (opsional)</span>
+            <span className="relative block">
+              <KeyRound
+                size={14}
+                strokeWidth={1.8}
+                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-3"
+              />
+              <input
+                type="text"
+                value={resetValue}
+                onChange={(event) => setResetValue(event.target.value)}
+                className="field pl-9"
+                placeholder="Kosongkan untuk dibuat otomatis"
+                autoComplete="off"
+              />
+            </span>
+            <span className="mt-1 block text-[0.7rem] leading-relaxed text-ink-3">
+              Kosongkan agar sistem membuat sandi acak 12 karakter. Sandi baru dikirim ke surel
+              pengguna; bila email gagal, sandi ditampilkan sekali di panel ini.
+            </span>
+          </label>
+          <p className="text-[0.7rem] leading-relaxed text-ink-3">
+            Sandi lama tidak dapat dilihat karena disimpan sebagai hash. Tindakan ini mengganti
+            sandi dan mengeluarkan pengguna dari semua sesi.
+          </p>
+          <div className="flex flex-wrap gap-3">
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={resetPassword}
+              disabled={resetBusy}
+            >
+              {resetBusy ? 'Menyimpan…' : 'Atur ulang sandi'}
+            </button>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={() => setResetTarget(null)}
+              disabled={resetBusy}
+            >
+              Batal
+            </button>
+          </div>
+        </div>
       </Modal>
 
       <Modal

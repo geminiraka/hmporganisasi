@@ -147,6 +147,12 @@ export default function SuperAdminLayout() {
             <div className="flex items-center gap-4 text-xs">
               <span className="hidden text-ink-2 sm:block">{user?.name}</span>
               <Link
+                to="/akun"
+                className="text-ink-3 underline-offset-4 hover:text-forest hover:underline"
+              >
+                Akun & sandi
+              </Link>
+              <Link
                 to="/"
                 className="border border-line-strong px-3 py-1.5 text-ink-2 transition-colors hover:border-ink hover:text-ink"
               >

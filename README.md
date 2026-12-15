@@ -219,6 +219,30 @@ dibuat dan kata sandi sementara ditampilkan sekali di panel agar bisa disampaika
 - Overview dan pengaturan tetap memakai cache Laravel; pengguna yang sudah masuk melewati
   cache edge karena membawa header `Authorization`.
 
+## Kata sandi
+
+- **Semua peran** (superadmin, admin sekretariat, pengurus, dosen, anggota) dapat mengganti sandi
+  sendiri di `/akun`: masukkan sandi lama, sandi baru minimal 8 karakter, lalu konfirmasi.
+  Sesi lain otomatis dikeluarkan setelah perubahan.
+- **Superadmin** membuka **Superadmin → Pengguna → Sandi** untuk mengatur ulang sandi siapa pun.
+  Kolom status menampilkan kapan sandi terakhir diubah. Sandi lama **tidak bisa dilihat** karena
+  disimpan sebagai hash; superadmin dapat menetapkan sandi baru atau membiarkannya kosong agar
+  dibuat otomatis.
+- Sandi baru dikirim ke surel pengguna (butuh konfigurasi SMTP). Bila pengiriman gagal, sandi
+  sementara ditampilkan sekali di panel.
+
+## Kinerja dan indeks
+
+- Indeks database ditambahkan untuk kolom yang sering difilter/diurutkan: `members(is_active,
+  sort_order)`, `events(is_public, starts_at)`, `posts(published_at)`, `programs(status,
+  starts_on)`, `aspirations(status, updated_at)`, `attendances(member_id, checked_in_at)`, dan
+  lainnya.
+- Daftar pengguna hanya mengambil kolom yang ditampilkan, sehingga respons lebih ringan.
+- Respons GET publik memakai cache edge Vercel (`s-maxage=120`), sedangkan frontend menyimpan
+  hasil GET 20 detik dan menghapusnya setiap ada perubahan.
+- Di Vercel, `DB_PERSISTENT=true` dapat diaktifkan agar koneksi SSL ke pooler dipakai ulang oleh
+  instance yang sama. Pantau jumlah koneksi Supabase bila trafik naik.
+
 ## Panel superadmin
 
 Masuk sebagai superadmin untuk membuka `/superadmin`. Panel ini mengatur warna, font, ikon logo,

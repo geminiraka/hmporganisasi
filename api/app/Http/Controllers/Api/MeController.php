@@ -7,9 +7,52 @@ use App\Models\Attendance;
 use App\Models\Event;
 use App\Support\Presenter;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
 
 class MeController extends Controller
 {
+    public function updatePassword(Request $request)
+    {
+        $payload = $request->validate([
+            'current_password' => ['required', 'string'],
+            'password' => ['required', 'string', 'min:8', 'max:100', 'confirmed'],
+        ]);
+
+        $user = $request->user();
+
+        if (! Hash::check($payload['current_password'], $user->password)) {
+            return response()->json([
+                'message' => 'Kata sandi saat ini tidak cocok.',
+                'errors' => ['current_password' => ['Kata sandi saat ini tidak cocok.']],
+            ], 422);
+        }
+
+        if (Hash::check($payload['password'], $user->password)) {
+            return response()->json([
+                'message' => 'Kata sandi baru harus berbeda dari yang sekarang.',
+                'errors' => ['password' => ['Kata sandi baru harus berbeda dari yang sekarang.']],
+            ], 422);
+        }
+
+        $user->update([
+            'password' => $payload['password'],
+            'password_changed_at' => now(),
+        ]);
+
+        $currentTokenId = $user->currentAccessToken()?->id;
+
+        if ($currentTokenId) {
+            $user->tokens()->whereKeyNot($currentTokenId)->delete();
+        }
+
+        return response()->json([
+            'message' => 'Kata sandi diperbarui. Sesi lain sudah dikeluarkan.',
+            'data' => [
+                'password_changed_at' => $user->password_changed_at?->toIso8601String(),
+            ],
+        ]);
+    }
+
     public function presensi(Request $request)
     {
         $user = $request->user();

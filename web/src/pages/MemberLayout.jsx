@@ -36,6 +36,12 @@ export default function MemberLayout() {
               </Link>
             ) : null}
             <span className="text-ink-2">{user?.name}</span>
+            <Link
+              to="/akun"
+              className="text-ink-3 underline-offset-4 hover:text-forest hover:underline"
+            >
+              Akun & sandi
+            </Link>
             <button
               type="button"
               onClick={logout}

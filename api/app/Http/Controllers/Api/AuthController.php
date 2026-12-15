@@ -56,6 +56,7 @@ class AuthController extends Controller
             'email' => $user->email,
             'role' => $user->role,
             'member' => $user->member ? Presenter::member($user->member) : null,
+            'password_changed_at' => $user->password_changed_at?->toIso8601String(),
         ];
     }
 }
