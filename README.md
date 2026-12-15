@@ -145,6 +145,11 @@ npm.cmd run deploy
 Akun dibuat oleh `AccountSeeder`. Kata sandi diambil dari `SEED_ACCOUNT_PASSWORD` di `api/.env`
 (tidak di-commit); ganti setelah login pertama lewat **Superadmin → Pengguna**.
 
+Alternatif langsung dari Supabase: buka **SQL Editor**, jalankan
+`api/database/supabase_create_accounts.sql`, dan ganti `GANTI-SANDI-INI!` pada blok `params`
+sebelum menekan **Run**. SQL memakai `pgcrypto` dan mengubah prefix hash menjadi `$2y$`
+agar cocok dengan `Hash::check` Laravel. Aman dijalankan berulang (`on conflict`).
+
 | Peran | Surel | Akses |
 | --- | --- | --- |
 | Superadmin | `superadmin@hmpppkn.ac.id` | Panel superadmin, tema situs, pengguna, seluruh CRUD |
