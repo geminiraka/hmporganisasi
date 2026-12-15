@@ -83,34 +83,40 @@ go mod download
 
 ## Supabase
 
-Proyek Supabase: <https://uevmgutbavvkfviitufd.supabase.co>. URL dan publishable key
-sudah tersedia di `api/.env`, `api/.env.example`, `web/.env.example`, serta `web/.env.local`
-(untuk pengembangan lokal). Publishable key aman dipakai di browser, tetapi **tidak bisa**
-membuka PostgreSQL langsung atau melewati Row Level Security.
+Situs memakai PostgreSQL Supabase: <https://uevmgutbavvkfviitufd.supabase.co>. Skema Laravel dan
+data demo sudah dimigrasikan, dan seluruh tabel `public` memakai Row Level Security sehingga
+publishable key tidak dapat membaca data lewat Data API.
 
-Langkah memindahkan basis data dari SQLite ke PostgreSQL Supabase:
+- Connection memakai **Session pooler** region `ap-southeast-2`:
+  `aws-0-ap-southeast-2.pooler.supabase.com:5432`, user `postgres.uevmgutbavvkfviitufd`.
+- Kredensial database hanya ada di `api/.env` (tidak di-commit). Contoh variabel ada di
+  `api/.env.example`.
+- Publishable key untuk klien tersedia di `api/.env.example`, `web/.env.example`, dan
+  `web/.env.local`; kunci ini **tidak bisa** membuka PostgreSQL langsung.
+- `config('supabase.url')` dan `config('supabase.publishable_key')` tersedia untuk integrasi
+  berikutnya (Storage/Data API). Untuk akses server dengan hak tinggi, gunakan service role key
+  hanya di `.env` server.
 
-1. Buka Dashboard Supabase → **Connect** dan salin host, port, nama basis data, serta kata sandi
-   database (atau connection string **Session pooler** bila jaringan tidak mendukung IPv6).
-2. Isi variabel berikut di `api/.env`, lalu jalankan `php artisan config:clear`:
+### Kinerja dan cache
 
-   ```dotenv
-   DB_CONNECTION=pgsql
-   DB_HOST=db.uevmgutbavvkfviitufd.supabase.co
-   DB_PORT=5432
-   DB_DATABASE=postgres
-   DB_USERNAME=postgres
-   DB_PASSWORD=...
-   DB_SSLMODE=require
-   ```
+Query ke region Sydney dari jaringan lokal memakan sekitar 0,8 detik per query, sehingga:
 
-3. Jalankan `php artisan migrate --seed` untuk membuat skema dan data demo di Supabase.
-4. Bila memakai Data API atau Supabase Storage dari server, tambahkan **service role key** hanya di
-   `.env` server (jangan pernah di `VITE_*` atau repositori).
+- `/api/overview` dan `/api/settings` di-cache di file selama 1 jam dan otomatis dibersihkan saat
+  data atau pengaturan berubah. Permintaan pertama setelah perubahan membangun ulang cache
+  (sekitar 10-13 detik); permintaan berikutnya sekitar 40-100 ms.
+- Sesi dan cache memakai driver `file` (bukan database) agar tidak menambah query per request.
+  Untuk beberapa server API, ganti ke Redis/`database` dengan cache bersama.
+- Setiap request terautentikasi tetap memeriksa token dan pengguna (sekitar 4 detik). Untuk
+  produksi, jalankan API di region yang sama dengan Supabase (Sydney) agar latensi turun drastis.
 
-Konfigurasi proyek tersedia lewat `config('supabase.url')` dan
-`config('supabase.publishable_key')`. Situs saat ini masih memakai SQLite sampai kredensial
-database Supabase diisi.
+### Memindahkan database lain
+
+1. Buka Dashboard Supabase → **Connect**, salin connection string **Session pooler**.
+2. Isi `DB_*` di `api/.env` (atau `.env` produksi), lalu `php artisan config:clear`.
+3. Jalankan `php artisan migrate --seed`. Migrasi terakhir mengaktifkan RLS untuk semua tabel
+   `public`; aktifkan RLS juga bila menambah tabel baru.
+4. Untuk pengembangan offline, `DB_CONNECTION=sqlite` masih bisa dipakai dengan
+   `api/database/database.sqlite`.
 
 ## Akun demo
 

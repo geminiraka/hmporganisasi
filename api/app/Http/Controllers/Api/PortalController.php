@@ -12,80 +12,97 @@ use App\Models\Post;
 use App\Models\Program;
 use App\Models\ShowcaseCard;
 use App\Models\SiteSetting;
+use App\Support\PortalCache;
 use App\Support\Presenter;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 
 class PortalController extends Controller
 {
     public function overview()
     {
-        $period = Period::where('is_active', true)->first();
+        $payload = Cache::remember(PortalCache::OVERVIEW, now()->addHour(), function (): array {
+            $period = Period::where('is_active', true)->first();
 
-        $members = Member::with('division')
-            ->where('is_active', true)
-            ->orderBy('sort_order')
-            ->get();
+            $members = Member::with('division')
+                ->where('is_active', true)
+                ->orderBy('sort_order')
+                ->get();
 
-        $divisions = Division::with(['members' => fn ($query) => $query->where('is_active', true)->orderBy('sort_order')])
-            ->withCount('programs')
-            ->orderBy('sort_order')
-            ->get();
+            $divisions = Division::with(['members' => fn ($query) => $query->where('is_active', true)->orderBy('sort_order')])
+                ->withCount('programs')
+                ->orderBy('sort_order')
+                ->get();
 
-        $events = Event::where('is_public', true)
-            ->where('starts_at', '>=', now()->startOfDay())
-            ->orderBy('starts_at')
-            ->limit(6)
-            ->get();
+            $events = Event::where('is_public', true)
+                ->where('starts_at', '>=', now()->startOfDay())
+                ->orderBy('starts_at')
+                ->limit(6)
+                ->get();
 
-        $posts = Post::where('published_at', '<=', now())
-            ->orderByDesc('published_at')
-            ->limit(3)
-            ->get();
+            $posts = Post::where('published_at', '<=', now())
+                ->orderByDesc('published_at')
+                ->limit(3)
+                ->get();
 
-        $featured = Program::with('division')
-            ->where('is_featured', true)
-            ->orderByDesc('progress')
-            ->get();
+            $featured = Program::with('division')
+                ->where('is_featured', true)
+                ->orderByDesc('progress')
+                ->get();
 
-        $cards = ShowcaseCard::where('is_active', true)
-            ->orderBy('sort_order')
-            ->orderBy('id')
-            ->get();
+            $cards = ShowcaseCard::where('is_active', true)
+                ->orderBy('sort_order')
+                ->orderBy('id')
+                ->get();
 
-        $settings = SiteSetting::current();
+            $settings = SiteSetting::current();
 
-        return response()->json([
-            'organization' => array_merge(config('organisasi'), [
-                'name' => $settings->org_name,
-                'short_name' => $settings->org_short,
-                'school' => $settings->school,
-                'period' => $settings->period,
-                'tagline' => $settings->tagline,
-                'address' => $settings->address,
-                'email' => $settings->email,
-                'instagram' => $settings->instagram,
-                'phone' => $settings->phone,
-                'founded' => $settings->founded,
-            ]),
-            'period' => $period?->name ?? $settings->period,
-            'stats' => [
-                'members' => $members->count(),
-                'divisions' => $divisions->count(),
-                'programs' => Program::count(),
-                'running_programs' => Program::where('status', 'berjalan')->count(),
-                'events' => Event::count(),
-                'aspirations' => Aspiration::count(),
-                'aspirations_answered' => Aspiration::where('status', 'selesai')->count(),
-            ],
-            'core_members' => $members->whereIn('tier', ['inti', 'pembina'])
-                ->map(fn (Member $member) => Presenter::member($member))
-                ->values(),
-            'divisions' => $divisions->map(fn (Division $division) => Presenter::division($division)),
-            'featured_programs' => $featured->map(fn (Program $program) => Presenter::program($program)),
-            'events' => $events->map(fn (Event $event) => Presenter::event($event)),
-            'posts' => $posts->map(fn (Post $post) => Presenter::post($post)),
-            'showcase_cards' => $cards->map(fn (ShowcaseCard $card) => Presenter::showcaseCard($card)),
-        ]);
+            $stats = DB::selectOne(
+                "select
+                    (select count(*) from programs) as programs,
+                    (select count(*) from programs where status = 'berjalan') as running_programs,
+                    (select count(*) from events) as events,
+                    (select count(*) from aspirations) as aspirations,
+                    (select count(*) from aspirations where status = 'selesai') as aspirations_answered",
+            );
+
+            return [
+                'organization' => array_merge(config('organisasi'), [
+                    'name' => $settings->org_name,
+                    'short_name' => $settings->org_short,
+                    'school' => $settings->school,
+                    'period' => $settings->period,
+                    'tagline' => $settings->tagline,
+                    'address' => $settings->address,
+                    'email' => $settings->email,
+                    'instagram' => $settings->instagram,
+                    'phone' => $settings->phone,
+                    'founded' => $settings->founded,
+                ]),
+                'period' => $period?->name ?? $settings->period,
+                'stats' => [
+                    'members' => $members->count(),
+                    'divisions' => $divisions->count(),
+                    'programs' => (int) $stats->programs,
+                    'running_programs' => (int) $stats->running_programs,
+                    'events' => (int) $stats->events,
+                    'aspirations' => (int) $stats->aspirations,
+                    'aspirations_answered' => (int) $stats->aspirations_answered,
+                ],
+                'core_members' => $members->whereIn('tier', ['inti', 'pembina'])
+                    ->map(fn (Member $member) => Presenter::member($member))
+                    ->values()
+                    ->all(),
+                'divisions' => $divisions->map(fn (Division $division) => Presenter::division($division))->values()->all(),
+                'featured_programs' => $featured->map(fn (Program $program) => Presenter::program($program))->values()->all(),
+                'events' => $events->map(fn (Event $event) => Presenter::event($event))->values()->all(),
+                'posts' => $posts->map(fn (Post $post) => Presenter::post($post))->values()->all(),
+                'showcase_cards' => $cards->map(fn (ShowcaseCard $card) => Presenter::showcaseCard($card))->values()->all(),
+            ];
+        });
+
+        return response()->json($payload);
     }
 
     public function members(Request $request)
