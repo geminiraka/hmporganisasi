@@ -2,7 +2,7 @@
 
 Worker kecil yang menjaga proyek Supabase Free tetap aktif. Supabase mempause proyek
 setelah sekitar 7 hari tanpa aktivitas; satu request API setiap beberapa jam sudah
-menghitung sebagai aktivitas. Worker ini berjalan lewat **Cron Trigger setiap 6 jam**
+menghitung sebagai aktivitas. Worker ini berjalan lewat **Cron Trigger setiap 3 jam**
 dan juga menyediakan URL untuk pengecekan manual.
 
 ## Apa yang dipanggil
@@ -64,7 +64,7 @@ dipanggil tanpa itu:
 
 ```toml
 [triggers]
-crons = ["0 */6 * * *"]
+crons = ["0 */3 * * *"]
 ```
 
 Worker bawaan repo ini sudah lebih aman: memakai endpoint yang benar-benar `200` dengan
@@ -73,6 +73,11 @@ publishable key, menangani error, dan mengembalikan status per pemeriksaan.
 ## Deploy
 
 Prasyarat: akun Cloudflare (Worker Free sudah mendukung Cron Trigger) dan Node.js 22+.
+
+**Cara termudah (Windows):** klik dua kali `worker/deploy.cmd`. Skrip akan memasang dependensi,
+membuka browser untuk login Cloudflare, lalu men-deploy worker.
+
+Cara manual:
 
 ```powershell
 cd worker
@@ -86,7 +91,7 @@ Setelah deploy, Wrangler menampilkan URL seperti
 `https://hmpppkn-supabase-keepalive.<subdomain>.workers.dev`.
 
 Buka URL tersebut di browser: respons `200` berisi status tiap pemeriksaan. Cron otomatis
-berjalan setiap 6 jam (`0 */6 * * *` UTC). Pantau lewat:
+berjalan setiap 3 jam (`0 */3 * * *` UTC). Pantau lewat:
 
 ```powershell
 npm.cmd run tail
@@ -143,7 +148,7 @@ Untuk mencoba handler cron saat `wrangler dev`:
 
 ```powershell
 npx wrangler dev --test-scheduled
-# http://127.0.0.1:8787/__scheduled?cron=0+*/6+*+*+*
+# http://127.0.0.1:8787/__scheduled?cron=0+*/3+*+*+*
 ```
 
 ## Catatan
@@ -152,5 +157,5 @@ npx wrangler dev --test-scheduled
 - Semua request hanya membaca; tidak ada data yang diubah.
 - Bila proyek sudah terlanjur paused, worker tidak bisa membangunkan otomatis. Buka
   dashboard Supabase → **Restore project**, lalu worker akan menjaga siklus berikutnya.
-- Cloudflare Worker Free memiliki kuota request harian; dengan 2–4 request per 6 jam,
+- Cloudflare Worker Free memiliki kuota request harian; dengan 2–4 request per 3 jam,
   pemakaiannya sangat kecil.

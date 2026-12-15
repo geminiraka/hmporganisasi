@@ -113,12 +113,14 @@ Query ke region Sydney dari jaringan lokal memakan sekitar 0,8 detik per query, 
 ### Keep-alive dengan Cloudflare Worker
 
 Supabase Free mempause proyek setelah sekitar 7 hari tanpa aktivitas. Folder `worker/` berisi
-Cloudflare Worker yang berjalan lewat **Cron Trigger setiap 6 jam** dan memanggil endpoint
+Cloudflare Worker yang berjalan lewat **Cron Trigger setiap 3 jam** dan memanggil endpoint
 Supabase (`/auth/v1/health` dan `/storage/v1/bucket`), sehingga proyek tetap menerima request.
 Worker juga menyediakan URL untuk pengecekan manual dan dapat diarahkan ke `/api/health` Laravel
 yang menjalankan `select 1` ke database.
 
-Panduan deploy ada di [`worker/README.md`](worker/README.md). Ringkasnya:
+Panduan deploy ada di [`worker/README.md`](worker/README.md). Di Windows, klik dua kali
+`worker/deploy.cmd` untuk memasang dependensi, login Cloudflare, dan men-deploy sekaligus.
+Ringkasan manualnya:
 
 ```powershell
 cd worker

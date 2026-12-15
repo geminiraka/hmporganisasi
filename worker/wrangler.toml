@@ -2,9 +2,9 @@ name = "hmpppkn-supabase-keepalive"
 main = "src/index.js"
 compatibility_date = "2026-12-15"
 
-# Setiap 6 jam (UTC). Satu request saja sudah dihitung sebagai aktivitas Supabase.
+# Setiap 3 jam (UTC). Satu request saja sudah dihitung sebagai aktivitas Supabase.
 [triggers]
-crons = ["0 */6 * * *"]
+crons = ["0 */3 * * *"]
 
 [vars]
 SUPABASE_URL = "https://uevmgutbavvkfviitufd.supabase.co"
