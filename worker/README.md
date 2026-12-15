@@ -24,6 +24,52 @@ Opsional, bila secret key diisi:
 Worker **tidak** menyimpan kata sandi database dan tidak memakai service role key kecuali
 Anda sendiri yang mengisinya.
 
+`SUPABASE_KEY` dan `SUPABASE_ANON_KEY` saling menjadi alias; isinya publishable key. Publishable
+key **hanya bisa** untuk endpoint auth/storage di atas, **bukan** untuk `GET /rest/v1/...`
+(PostgREST menolak dengan `401`). Query REST memerlukan secret key.
+
+## Kalau memakai kode REST sederhana
+
+Kode seperti ini **bisa dijalankan** Worker, tetapi akan melaporkan `ok: false`:
+
+```js
+const url = `${env.SUPABASE_URL}/rest/v1/site_content?select=id&limit=1`
+```
+
+Dua penyebabnya:
+
+1. Tabel `site_content` tidak ada di proyek ini. Tabel pengaturan bernama `site_settings`.
+2. `SUPABASE_ANON_KEY` berisi publishable key, sedangkan PostgREST memerlukan secret key.
+
+Kalau tetap ingin query REST, gunakan secret key dari Dashboard → **Settings → API Keys** dan
+simpan sebagai secret Worker:
+
+```powershell
+npx wrangler secret put SUPABASE_SECRET_KEY
+```
+
+Kode yang benar:
+
+```js
+const base = env.SUPABASE_URL.replace(/\/+$/, "")
+const key = env.SUPABASE_SECRET_KEY
+const response = await fetch(`${base}/rest/v1/site_settings?select=id&limit=1`, {
+  headers: { apikey: key, Accept: "application/json" },
+  cf: { cacheTtl: 0 },
+})
+```
+
+Pastikan `wrangler.toml` tetap memiliki blok cron, karena handler `scheduled` tidak akan
+dipanggil tanpa itu:
+
+```toml
+[triggers]
+crons = ["0 */6 * * *"]
+```
+
+Worker bawaan repo ini sudah lebih aman: memakai endpoint yang benar-benar `200` dengan
+publishable key, menangani error, dan mengembalikan status per pemeriksaan.
+
 ## Deploy
 
 Prasyarat: akun Cloudflare (Worker Free sudah mendukung Cron Trigger) dan Node.js 22+.

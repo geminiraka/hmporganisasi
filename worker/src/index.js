@@ -4,12 +4,38 @@ function baseUrl(env) {
   return String(env.SUPABASE_URL || '').replace(/\/+$/, '')
 }
 
+function supabaseKey(env) {
+  return env.SUPABASE_KEY || env.SUPABASE_ANON_KEY || ''
+}
+
+function isLegacyJwt(key) {
+  return String(key).split('.').length === 3
+}
+
 function supabaseHeaders(env) {
   const headers = { Accept: 'application/json' }
+  const key = supabaseKey(env)
 
-  if (env.SUPABASE_KEY) {
-    headers.apikey = env.SUPABASE_KEY
-    headers.Authorization = `Bearer ${env.SUPABASE_KEY}`
+  if (key) {
+    headers.apikey = key
+
+    if (isLegacyJwt(key)) {
+      headers.Authorization = `Bearer ${key}`
+    }
+  }
+
+  return headers
+}
+
+function secretHeaders(key) {
+  const headers = {
+    Accept: 'application/json',
+    apikey: key,
+    Prefer: 'count=none',
+  }
+
+  if (isLegacyJwt(key)) {
+    headers.Authorization = `Bearer ${key}`
   }
 
   return headers
@@ -72,12 +98,7 @@ export async function runSupabaseCheck(env, fetchImpl = fetch) {
         `${base}/rest/v1/${table}?select=id&limit=1`,
         {
           method: 'GET',
-          headers: {
-            Accept: 'application/json',
-            apikey: env.SUPABASE_SECRET_KEY,
-            Authorization: `Bearer ${env.SUPABASE_SECRET_KEY}`,
-            Prefer: 'count=none',
-          },
+          headers: secretHeaders(env.SUPABASE_SECRET_KEY),
         },
         fetchImpl,
       ),
