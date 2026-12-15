@@ -77,7 +77,7 @@ function FloatingAspirasi() {
     <Link
       to="/aspirasi"
       aria-label="Tulis aspirasi"
-      className={`group fixed bottom-5 right-4 z-40 hidden items-center gap-2 rounded-full border border-white/15 bg-gradient-to-r from-forest to-forest-2 p-3 text-xs font-extrabold text-white shadow-lift transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-[0_28px_60px_-22px_rgba(67,18,143,0.7)] sm:right-5 sm:inline-flex sm:gap-2.5 sm:py-3 sm:pl-4 sm:pr-5 ${
+      className={`group fixed bottom-5 right-4 z-40 hidden items-center gap-2 rounded-full border border-white/15 bg-gradient-to-r from-forest to-forest-2 p-3 text-xs font-extrabold text-white shadow-lift transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-[0_28px_60px_-22px_rgba(157,20,36,0.7)] sm:right-5 sm:inline-flex sm:gap-2.5 sm:py-3 sm:pl-4 sm:pr-5 ${
         visible ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-5 opacity-0'
       }`}
     >

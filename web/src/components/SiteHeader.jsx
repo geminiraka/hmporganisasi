@@ -137,7 +137,7 @@ export default function SiteHeader() {
               className={({ isActive }) =>
                 `rounded-full px-3.5 py-2 text-[11px] font-extrabold uppercase tracking-[0.07em] transition-colors duration-200 ${
                   isActive
-                    ? 'bg-forest text-white shadow-[0_10px_20px_-14px_rgba(67,18,143,0.8)]'
+                    ? 'bg-forest text-white shadow-[0_10px_20px_-14px_rgba(157,20,36,0.8)]'
                     : 'text-ink-2 hover:bg-forest-soft hover:text-forest'
                 }`
               }

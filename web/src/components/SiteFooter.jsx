@@ -25,7 +25,7 @@ export default function SiteFooter() {
     <footer className="relative mt-10 overflow-hidden rounded-t-[2.5rem] bg-night text-paper">
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_80%_at_85%_0%,rgba(122,79,208,0.4),transparent_60%),radial-gradient(45%_60%_at_5%_100%,rgba(255,122,0,0.18),transparent_60%)]"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_80%_at_85%_0%,rgba(157,20,36,0.4),transparent_60%),radial-gradient(45%_60%_at_5%_100%,rgba(231,165,27,0.18),transparent_60%)]"
       />
       <div aria-hidden="true" className="grid-lines pointer-events-none absolute inset-0 opacity-30" />
 
