@@ -298,10 +298,10 @@ Semua berkas disimpan ke Supabase Storage agar tidak hilang saat redeploy.
    - **Output Directory:** `dist`
    - **Install Command:** `npm install`
 3. `web/vercel.json` sudah mem-proxy `/api/*` ke
-   `https://hmporganisasi-one.vercel.app/api/*`, jadi **tidak wajib** mengisi
+   `https://hmporganisasi.vercel.app/api/*`, jadi **tidak wajib** mengisi
    `VITE_API_BASE_URL`. Bila ingin memanggil API langsung (lintas domain), isi:
    ```
-   VITE_API_BASE_URL=https://hmporganisasi-one.vercel.app
+   VITE_API_BASE_URL=https://hmporganisasi.vercel.app
    ```
    Tanpa `/api` di belakangnya. Kosongkan saat pengembangan lokal.
    Jika domain project API berubah, perbarui `destination` di `web/vercel.json`.
