@@ -14,6 +14,7 @@ const services = [
   { to: '/agenda', label: 'Agenda kegiatan' },
   { to: '/kabar', label: 'Kabar sekolah' },
   { to: '/aspirasi', label: 'Kotak aspirasi' },
+  { to: '/daftar', label: 'Pendaftaran anggota' },
   { to: '/masuk', label: 'Presensi pengurus' },
 ]
 
@@ -34,7 +35,8 @@ export default function SiteFooter() {
             <Link to="/" className="group flex items-center gap-3">
               <SiteLogo
                 size="lg"
-                className="transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-105"
+                single
+                className="transition-transform duration-300 ease-out group-hover:scale-110"
               />
               <span>
                 <span className="block text-[1.85rem] font-extrabold leading-none tracking-[-0.03em]">

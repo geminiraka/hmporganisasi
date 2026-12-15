@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, Eye, EyeOff } from 'lucide-react'
 import { useAuth } from '../lib/auth'
 import { ErrorNote } from '../components/ui'
 import SiteLogo from '../components/SiteLogo'
@@ -20,6 +20,7 @@ export default function Masuk() {
   const [password, setPassword] = useState('')
   const [error, setError] = useState(null)
   const [submitting, setSubmitting] = useState(false)
+  const [showPassword, setShowPassword] = useState(false)
 
   useEffect(() => {
     if (!loading && user) {
@@ -49,7 +50,7 @@ export default function Masuk() {
         <div className="relative flex h-full flex-col justify-between">
           <div>
             <Link to="/" className="flex items-center gap-3 font-serif text-2xl leading-none">
-              <SiteLogo size="md" />
+              <SiteLogo size="md" single className="transition-transform duration-300 ease-out hover:scale-105" />
               {identity.short}
             </Link>
             <p className="mt-3 text-[9px] font-bold uppercase tracking-[0.2em] text-paper/45">
@@ -82,7 +83,7 @@ export default function Masuk() {
         <div className="w-full max-w-md">
           <div className="mb-6 flex items-center justify-between gap-4 lg:hidden">
             <Link to="/" className="flex items-center gap-2.5 font-serif text-xl leading-none">
-              <SiteLogo size="sm" />
+              <SiteLogo size="sm" single />
               {identity.short}
             </Link>
             <Link
@@ -121,14 +122,30 @@ export default function Masuk() {
 
             <label className="block">
               <span className="field-label">Kata sandi</span>
-              <input
-                type="password"
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                className="field"
-                autoComplete="current-password"
-                required
-              />
+              <div className="relative">
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  className="field pr-12"
+                  autoComplete="current-password"
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((value) => !value)}
+                  aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
+                  aria-pressed={showPassword}
+                  title={showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
+                  className="absolute right-1.5 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full text-ink-3 transition-colors hover:text-ink"
+                >
+                  {showPassword ? <EyeOff size={16} strokeWidth={1.8} /> : <Eye size={16} strokeWidth={1.8} />}
+                </button>
+              </div>
+              <span className="mt-1 block text-[0.7rem] leading-relaxed text-ink-3">
+                Sandi disembunyikan secara default. Tekan ikon mata hanya bila Anda ingin
+                memeriksanya; jangan tampilkan di tempat umum.
+              </span>
             </label>
 
             <button type="submit" className="btn btn-primary w-full" disabled={submitting}>
@@ -137,8 +154,11 @@ export default function Masuk() {
           </form>
 
           <p className="login-footnote mt-5 border-t border-line pt-3 text-[0.7rem] leading-relaxed text-ink-3">
-            Belum punya akun? Hubungi admin sekretariat untuk pendaftaran. Jangan bagikan kata
-            sandi kepada siapa pun.
+            Belum punya akun?{' '}
+            <Link to="/daftar" className="font-bold text-forest underline-offset-4 hover:underline">
+              Ajukan pendaftaran
+            </Link>
+            . Pendaftaran disetujui superadmin, lalu akun dan sandi dikirim ke surel Anda.
           </p>
         </div>
       </main>

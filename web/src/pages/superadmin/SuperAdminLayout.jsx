@@ -11,6 +11,7 @@ import {
   Palette,
   ScanLine,
   ShieldCheck,
+  UserPlus,
   Users,
 } from 'lucide-react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
@@ -31,6 +32,7 @@ const groups = [
     title: 'Akses & struktur',
     items: [
       { to: '/superadmin/pengguna', label: 'Pengguna', icon: ShieldCheck },
+      { to: '/superadmin/pendaftaran', label: 'Pendaftaran', icon: UserPlus },
       { to: '/superadmin/divisi', label: 'Divisi', icon: Network },
       { to: '/superadmin/periode', label: 'Periode', icon: CalendarRange },
     ],
@@ -103,7 +105,7 @@ export default function SuperAdminLayout() {
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-72 flex-col bg-night lg:flex">
         <div className="border-b border-white/10 px-5 py-5">
           <Link to="/superadmin" className="flex items-center gap-3">
-            <SiteLogo size="md" />
+            <SiteLogo size="md" single className="transition-transform duration-300 ease-out hover:scale-105" />
             <span>
               <span className="block font-serif text-2xl leading-none text-white">
                 {identity.short}
@@ -135,9 +137,12 @@ export default function SuperAdminLayout() {
       <div className="lg:pl-72">
         <header className="border-b border-line bg-paper">
           <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 md:px-8">
-            <div>
-              <p className="text-[0.7rem] text-ink-3">Panel superadmin, periode {identity.period}</p>
-              <p className="font-serif text-xl leading-tight">{current?.label || 'Panel'}</p>
+            <div className="flex items-center gap-3">
+              <SiteLogo size="sm" single className="lg:hidden" />
+              <div>
+                <p className="text-[0.7rem] text-ink-3">Panel superadmin, periode {identity.period}</p>
+                <p className="font-serif text-xl leading-tight">{current?.label || 'Panel'}</p>
+              </div>
             </div>
             <div className="flex items-center gap-4 text-xs">
               <span className="hidden text-ink-2 sm:block">{user?.name}</span>

@@ -176,6 +176,49 @@ agar cocok dengan `Hash::check` Laravel. Aman dijalankan berulang (`on conflict`
   frasa itu. Jalankan ulang SQL dengan kata sandi yang diinginkan atau gunakan `AccountSeeder`.
 - Login memakai `POST /api/auth/login` pada Laravel, bukan Supabase Authentication.
 
+## Pendaftaran akun
+
+Calon anggota membuka `/daftar` dan mengisi nama, surel, kelas, seksi bidang (opsional), serta
+alasan bergabung. Pendaftaran masuk sebagai `pending`.
+
+Superadmin membuka **Superadmin → Pendaftaran**, memilih peran, lalu **Setujui**. Sistem akan:
+
+1. Membuat akun dengan kata sandi acak dan menyimpannya sebagai hash.
+2. Menandai pendaftaran `approved` dan menautkannya ke akun.
+3. Mengirim surel berisi surel, kata sandi, peran, dan tautan masuk.
+
+Agar surel terkirim, isi environment SMTP di project API:
+
+```
+MAIL_MAILER=smtp
+MAIL_HOST=smtp.gmail.com
+MAIL_PORT=587
+MAIL_SCHEME=smtp
+MAIL_USERNAME=alamat@gmail.com
+MAIL_PASSWORD=app-password-16-karakter
+MAIL_FROM_ADDRESS=alamat@gmail.com
+MAIL_FROM_NAME="HMPP PPKn"
+```
+
+Gunakan **App Password** Gmail (bukan kata sandi akun biasa). Bila pengiriman gagal, akun tetap
+dibuat dan kata sandi sementara ditampilkan sekali di panel agar bisa disampaikan langsung.
+
+## Logo dan tema
+
+- Setiap logo punya penggeser **transparansi** sendiri (`logo_opacity`, `logo_opacity_2`).
+- Logo membesar ke depan saat kursor diarahkan (`scale`), tanpa geser ke samping.
+- Header publik menampilkan dua logo bila opsi **Tampilkan dua logo** aktif. Footer, panel
+  admin, panel superadmin, dan halaman masuk selalu menampilkan satu logo utama.
+
+## Kinerja
+
+- Respons GET publik memakai `Cache-Control` dengan `s-maxage=120`, sehingga Vercel Edge
+  menyajikannya dari cache dan tidak selalu menanyakan database.
+- Frontend menyimpan hasil GET selama 20 detik dan menggabungkan permintaan yang sama
+  (dedupe), lalu menghapus cache setiap ada perubahan data.
+- Overview dan pengaturan tetap memakai cache Laravel; pengguna yang sudah masuk melewati
+  cache edge karena membawa header `Authorization`.
+
 ## Panel superadmin
 
 Masuk sebagai superadmin untuk membuka `/superadmin`. Panel ini mengatur warna, font, ikon logo,

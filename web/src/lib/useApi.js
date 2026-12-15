@@ -18,7 +18,7 @@ export function useApi(path, deps = []) {
     let active = true
     setState((previous) => ({ ...previous, loading: true, error: null }))
 
-    api(path)
+    api(path, { fresh: tick > 0 })
       .then((data) => {
         if (active) {
           setState({ data, loading: false, error: null })

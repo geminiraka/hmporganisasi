@@ -39,9 +39,31 @@ export class ApiError extends Error {
   }
 }
 
-export async function api(path, { method = 'GET', body, auth = true } = {}) {
+const GET_CACHE_TTL = 20_000
+const getCache = new Map()
+const inflight = new Map()
+
+export function invalidateApiCache() {
+  getCache.clear()
+}
+
+export async function api(path, { method = 'GET', body, auth = true, fresh = false } = {}) {
   const headers = { Accept: 'application/json' }
   const isForm = typeof FormData !== 'undefined' && body instanceof FormData
+  const isGet = method.toUpperCase() === 'GET'
+  const cacheKey = `${API_BASE}${path}`
+
+  if (isGet && !fresh) {
+    const cached = getCache.get(cacheKey)
+    if (cached && Date.now() - cached.at < GET_CACHE_TTL) {
+      return cached.data
+    }
+
+    const pending = inflight.get(cacheKey)
+    if (pending) {
+      return pending
+    }
+  }
 
   if (body !== undefined && !isForm) {
     headers['Content-Type'] = 'application/json'
@@ -52,50 +74,69 @@ export async function api(path, { method = 'GET', body, auth = true } = {}) {
     headers.Authorization = `Bearer ${token}`
   }
 
-  let response
-  try {
-    response = await fetch(apiUrl(path), {
-      method,
-      headers,
-      body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
-    })
-  } catch {
-    throw new ApiError(
-      'Server API tidak dapat dihubungi. Periksa koneksi atau konfigurasi VITE_API_BASE_URL.',
-      0,
-    )
-  }
-
-  let payload = null
-  const text = await response.text()
-  if (text) {
+  const request = (async () => {
+    let response
     try {
-      payload = JSON.parse(text)
+      response = await fetch(apiUrl(path), {
+        method,
+        headers,
+        body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
+      })
     } catch {
-      payload = null
-    }
-  }
-
-  if (!response.ok) {
-    if (response.status === 401 && auth) {
-      tokenStore.clear()
-      window.dispatchEvent(new Event('auth:expired'))
+      throw new ApiError(
+        'Server API tidak dapat dihubungi. Periksa koneksi atau konfigurasi VITE_API_BASE_URL.',
+        0,
+      )
     }
 
-    const contentType = response.headers.get('content-type') || ''
-    const isHtml = contentType.includes('text/html')
-    const isMissingApi = !payload && (response.status === 404 || isHtml)
+    let payload = null
+    const text = await response.text()
+    if (text) {
+      try {
+        payload = JSON.parse(text)
+      } catch {
+        payload = null
+      }
+    }
 
-    throw new ApiError(
-      isMissingApi
-        ? `API Laravel tidak ditemukan (${response.status}). Periksa VITE_API_BASE_URL.`
-        : payload?.message || `Permintaan tidak dapat diproses (${response.status}).`,
-      response.status,
-      payload?.errors || {},
+    if (!response.ok) {
+      if (response.status === 401 && auth) {
+        tokenStore.clear()
+        invalidateApiCache()
+        window.dispatchEvent(new Event('auth:expired'))
+      }
+
+      const contentType = response.headers.get('content-type') || ''
+      const isHtml = contentType.includes('text/html')
+      const isMissingApi = !payload && (response.status === 404 || isHtml)
+
+      throw new ApiError(
+        isMissingApi
+          ? `API Laravel tidak ditemukan (${response.status}). Periksa VITE_API_BASE_URL.`
+          : payload?.message || `Permintaan tidak dapat diproses (${response.status}).`,
+        response.status,
+        payload?.errors || {},
+      )
+    }
+
+    if (!isGet) {
+      invalidateApiCache()
+    } else {
+      getCache.set(cacheKey, { at: Date.now(), data: payload })
+    }
+
+    return payload
+  })()
+
+  if (isGet) {
+    inflight.set(cacheKey, request)
+    request.then(
+      () => inflight.delete(cacheKey),
+      () => inflight.delete(cacheKey),
     )
   }
 
-  return payload
+  return request
 }
 
 export function mediaUrl(path) {

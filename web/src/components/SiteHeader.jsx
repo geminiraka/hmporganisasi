@@ -116,7 +116,7 @@ export default function SiteHeader() {
         >
           <SiteLogo
             size="md"
-            className="transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-105"
+            className="transition-transform duration-300 ease-out group-hover:scale-110"
           />
           <span className="min-w-0">
             <span className="block text-[1.42rem] font-extrabold leading-[0.95] tracking-[-0.03em] text-ink">

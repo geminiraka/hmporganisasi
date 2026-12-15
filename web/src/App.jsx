@@ -5,6 +5,7 @@ import ResourcePage from './admin/ResourcePage'
 import { useAuth } from './lib/auth'
 import Agenda from './pages/Agenda'
 import Aspirasi from './pages/Aspirasi'
+import Daftar from './pages/Daftar'
 import Dashboard from './pages/Dashboard'
 import Divisi from './pages/Divisi'
 import DivisiDetail from './pages/DivisiDetail'
@@ -25,6 +26,7 @@ import SuperAdminCards from './pages/superadmin/SuperAdminCards'
 import SuperAdminLayout from './pages/superadmin/SuperAdminLayout'
 import SuperAdminOverview from './pages/superadmin/SuperAdminOverview'
 import SuperAdminPeriods from './pages/superadmin/SuperAdminPeriods'
+import SuperAdminRegistrations from './pages/superadmin/SuperAdminRegistrations'
 import SuperAdminSettings from './pages/superadmin/SuperAdminSettings'
 import SuperAdminUsers from './pages/superadmin/SuperAdminUsers'
 
@@ -94,6 +96,7 @@ export default function App() {
       </Route>
 
       <Route path="/masuk" element={<Masuk />} />
+      <Route path="/daftar" element={<Daftar />} />
 
       <Route
         path="/app"
@@ -134,6 +137,7 @@ export default function App() {
         <Route index element={<SuperAdminOverview />} />
         <Route path="pengaturan" element={<SuperAdminSettings />} />
         <Route path="pengguna" element={<SuperAdminUsers />} />
+        <Route path="pendaftaran" element={<SuperAdminRegistrations />} />
         <Route path="divisi" element={<SuperAdminDivisions />} />
         <Route path="kartu" element={<SuperAdminCards />} />
         <Route path="periode" element={<SuperAdminPeriods />} />

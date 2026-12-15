@@ -16,6 +16,8 @@ export const THEME_DEFAULTS = {
   logo_image: '',
   logo_image_2: '',
   logo_dual: false,
+  logo_opacity: 100,
+  logo_opacity_2: 100,
 }
 
 export const THEME_PRESETS = [

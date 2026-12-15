@@ -11,28 +11,34 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\MeController;
 use App\Http\Controllers\Api\MediaController;
 use App\Http\Controllers\Api\PortalController;
+use App\Http\Controllers\Api\RegistrationController;
 use App\Http\Controllers\Api\SettingsController;
 use App\Http\Controllers\Api\SuperAdmin\DivisionController as SuperAdminDivisionController;
 use App\Http\Controllers\Api\SuperAdmin\FontController as SuperAdminFontController;
 use App\Http\Controllers\Api\SuperAdmin\OverviewController as SuperAdminOverviewController;
 use App\Http\Controllers\Api\SuperAdmin\PeriodController as SuperAdminPeriodController;
+use App\Http\Controllers\Api\SuperAdmin\RegistrationController as SuperAdminRegistrationController;
 use App\Http\Controllers\Api\SuperAdmin\SettingsController as SuperAdminSettingsController;
 use App\Http\Controllers\Api\SuperAdmin\ShowcaseCardController as SuperAdminShowcaseCardController;
 use App\Http\Controllers\Api\SuperAdmin\UserController as SuperAdminUserController;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/settings', [SettingsController::class, 'show']);
-Route::get('/overview', [PortalController::class, 'overview']);
-Route::get('/members', [PortalController::class, 'members']);
-Route::get('/divisions', [PortalController::class, 'divisions']);
-Route::get('/divisions/{slug}', [PortalController::class, 'division']);
-Route::get('/programs', [PortalController::class, 'programs']);
-Route::get('/events', [PortalController::class, 'events']);
-Route::get('/posts', [PortalController::class, 'posts']);
-Route::get('/posts/{post:slug}', [PortalController::class, 'post']);
-Route::get('/aspirations/answered', [PortalController::class, 'answeredAspirations']);
+Route::middleware('cache.public:120')->group(function () {
+    Route::get('/settings', [SettingsController::class, 'show']);
+    Route::get('/overview', [PortalController::class, 'overview']);
+    Route::get('/members', [PortalController::class, 'members']);
+    Route::get('/divisions', [PortalController::class, 'divisions']);
+    Route::get('/divisions/{slug}', [PortalController::class, 'division']);
+    Route::get('/programs', [PortalController::class, 'programs']);
+    Route::get('/events', [PortalController::class, 'events']);
+    Route::get('/posts', [PortalController::class, 'posts']);
+    Route::get('/posts/{post:slug}', [PortalController::class, 'post']);
+    Route::get('/aspirations/answered', [PortalController::class, 'answeredAspirations']);
+});
+
 Route::post('/aspirations', [PortalController::class, 'storeAspiration'])->middleware('throttle:8,1');
+Route::post('/registrations', [RegistrationController::class, 'store'])->middleware('throttle:5,1');
 Route::get('/media/{path}', [MediaController::class, 'show'])->where('path', '.*');
 
 Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:10,1');
@@ -78,6 +84,10 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::apiResource('periods', SuperAdminPeriodController::class)->except(['show']);
         Route::post('/periods/{period}/activate', [SuperAdminPeriodController::class, 'activate']);
         Route::apiResource('users', SuperAdminUserController::class)->except(['show']);
+
+        Route::get('/registrations', [SuperAdminRegistrationController::class, 'index']);
+        Route::post('/registrations/{registration}/approve', [SuperAdminRegistrationController::class, 'approve']);
+        Route::post('/registrations/{registration}/reject', [SuperAdminRegistrationController::class, 'reject']);
     });
 });
 

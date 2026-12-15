@@ -20,7 +20,7 @@ const sizes = {
   xl: { box: 'h-16 w-16', letter: 'text-[2.7rem]', icon: 28 },
 }
 
-export default function SiteLogo({ theme, size = 'md', className = '' }) {
+export default function SiteLogo({ theme, size = 'md', className = '', single = false }) {
   const context = useSiteSettings()
   const active = theme || context.theme
   const config = sizes[size] || sizes.md
@@ -28,16 +28,23 @@ export default function SiteLogo({ theme, size = 'md', className = '' }) {
   const primary = mediaUrl(active.logo_image)
   const secondary = mediaUrl(active.logo_image_2)
   const [failedImage, setFailedImage] = useState(null)
-  const dual = Boolean(active.logo_dual && secondary)
+  const dual = !single && Boolean(active.logo_dual && secondary)
 
-  const tile = (image, key) => {
+  const opacityOf = (value) => {
+    const number = Number(value ?? 100)
+    if (Number.isNaN(number)) return 1
+    return Math.min(100, Math.max(0, number)) / 100
+  }
+
+  const tile = (image, key, opacity) => {
     const imageFailed = Boolean(image) && failedImage === image
 
     return (
       <span
         key={key}
         aria-hidden="true"
-        className={`grid shrink-0 place-items-center overflow-hidden rounded-2xl border border-line-strong bg-paper-2 text-forest shadow-sm ${config.box}`}
+        style={{ opacity }}
+        className={`grid shrink-0 place-items-center overflow-hidden rounded-2xl border border-line-strong bg-paper-2 text-forest shadow-sm transition-transform duration-300 ease-out hover:scale-[1.07] ${config.box}`}
       >
         {image && !imageFailed ? (
           <img
@@ -59,8 +66,8 @@ export default function SiteLogo({ theme, size = 'md', className = '' }) {
 
   return (
     <span className={`inline-flex shrink-0 items-center gap-2 ${className}`}>
-      {tile(primary, 'primary')}
-      {dual ? tile(secondary, 'secondary') : null}
+      {tile(primary, 'primary', opacityOf(active.logo_opacity))}
+      {dual ? tile(secondary, 'secondary', opacityOf(active.logo_opacity_2)) : null}
     </span>
   )
 }

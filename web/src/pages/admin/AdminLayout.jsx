@@ -9,6 +9,7 @@ import {
   Users,
 } from 'lucide-react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
+import SiteLogo from '../../components/SiteLogo'
 import { useAuth } from '../../lib/auth'
 import { useSiteSettings } from '../../lib/siteSettings'
 
@@ -65,8 +66,9 @@ export default function AdminLayout() {
     <div className="min-h-screen bg-paper">
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col bg-forest-2 lg:flex">
         <div className="border-b border-forest px-6 py-5">
-          <Link to="/admin" className="font-serif text-2xl leading-none text-paper">
-            Aksara
+          <Link to="/admin" className="group flex items-center gap-3">
+            <SiteLogo size="sm" single className="transition-transform duration-300 ease-out group-hover:scale-110" />
+            <span className="font-serif text-2xl leading-none text-paper">{identity.short}</span>
           </Link>
           <p className="mt-1 text-[0.7rem] text-forest-soft/80">Panel pengurus</p>
         </div>
@@ -92,9 +94,12 @@ export default function AdminLayout() {
       <div className="lg:pl-60">
         <header className="border-b border-line bg-paper">
           <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 md:px-8">
-            <div>
-              <p className="text-[0.7rem] text-ink-3">Panel pengurus, periode {identity.period}</p>
-              <p className="font-serif text-xl leading-tight">{current?.label || 'Panel'}</p>
+            <div className="flex items-center gap-3">
+              <SiteLogo size="sm" single className="lg:hidden" />
+              <div>
+                <p className="text-[0.7rem] text-ink-3">Panel pengurus, periode {identity.period}</p>
+                <p className="font-serif text-xl leading-tight">{current?.label || 'Panel'}</p>
+              </div>
             </div>
             <div className="flex items-center gap-4 text-xs">
               <span className="hidden text-ink-2 sm:block">{user?.name}</span>

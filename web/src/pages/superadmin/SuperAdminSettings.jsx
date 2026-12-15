@@ -930,6 +930,53 @@ export default function SuperAdminSettings() {
                   </span>
                 </label>
 
+                <div className="mt-5 grid gap-4 border-t border-line pt-4 sm:grid-cols-2">
+                  <label className="block">
+                    <span className="field-label">Transparansi logo utama</span>
+                    <div className="flex items-center gap-3">
+                      <input
+                        type="range"
+                        min="0"
+                        max="100"
+                        step="5"
+                        value={Number(form.theme.logo_opacity ?? 100)}
+                        onChange={(event) => updateTheme('logo_opacity', Number(event.target.value))}
+                        className="w-full accent-forest"
+                      />
+                      <span className="w-12 text-right text-xs text-ink-3">
+                        {Number(form.theme.logo_opacity ?? 100)}%
+                      </span>
+                    </div>
+                    <span className="mt-1 block text-[0.7rem] text-ink-3">
+                      Geser ke kiri agar logo lebih tembus pandang.
+                    </span>
+                  </label>
+
+                  <label className={`block ${form.theme.logo_image_2 ? '' : 'opacity-50'}`}>
+                    <span className="field-label">Transparansi logo kedua</span>
+                    <div className="flex items-center gap-3">
+                      <input
+                        type="range"
+                        min="0"
+                        max="100"
+                        step="5"
+                        value={Number(form.theme.logo_opacity_2 ?? 100)}
+                        onChange={(event) =>
+                          updateTheme('logo_opacity_2', Number(event.target.value))
+                        }
+                        disabled={!form.theme.logo_image_2}
+                        className="w-full accent-forest"
+                      />
+                      <span className="w-12 text-right text-xs text-ink-3">
+                        {Number(form.theme.logo_opacity_2 ?? 100)}%
+                      </span>
+                    </div>
+                    <span className="mt-1 block text-[0.7rem] text-ink-3">
+                      Hanya berlaku saat logo kedua dipakai.
+                    </span>
+                  </label>
+                </div>
+
                 <p className="mt-3 text-xs text-ink-3">
                   Tanpa berkas, huruf monogram dipakai untuk favicon browser.
                 </p>

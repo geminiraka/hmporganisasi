@@ -61,6 +61,8 @@ class SettingsController extends Controller
             'theme.logo_image' => ['nullable', 'string', 'max:255'],
             'theme.logo_image_2' => ['nullable', 'string', 'max:255'],
             'theme.logo_dual' => ['sometimes', 'boolean'],
+            'theme.logo_opacity' => ['sometimes', 'integer', 'min:0', 'max:100'],
+            'theme.logo_opacity_2' => ['sometimes', 'integer', 'min:0', 'max:100'],
 
             'content' => ['required', 'array'],
             'content.hero_eyebrow' => ['required', 'string', 'max:160'],
