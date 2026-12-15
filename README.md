@@ -297,11 +297,14 @@ Semua berkas disimpan ke Supabase Storage agar tidak hilang saat redeploy.
    - **Build Command:** `npm run build`
    - **Output Directory:** `dist`
    - **Install Command:** `npm install`
-3. Tambahkan environment variable:
+3. `web/vercel.json` sudah mem-proxy `/api/*` ke
+   `https://hmporganisasi-one.vercel.app/api/*`, jadi **tidak wajib** mengisi
+   `VITE_API_BASE_URL`. Bila ingin memanggil API langsung (lintas domain), isi:
    ```
-   VITE_API_BASE_URL=https://hmpppkn-api.vercel.app
+   VITE_API_BASE_URL=https://hmporganisasi-one.vercel.app
    ```
    Tanpa `/api` di belakangnya. Kosongkan saat pengembangan lokal.
+   Jika domain project API berubah, perbarui `destination` di `web/vercel.json`.
 4. Deploy. `web/vercel.json` menangani refresh langsung ke `/admin`, `/superadmin`, `/profil`,
    dan route lain sehingga tidak 404.
 5. Setiap mengubah environment variable, lakukan **Redeploy**.
@@ -339,8 +342,8 @@ mengikuti [`worker/README.md`](worker/README.md).
   kosongkan **Build Command**, **Output Directory**, dan **Install Command**, lalu redeploy.
   Penyebab lama: `api/package.json` dan `api/vite.config.js` bawaan Laravel sudah dihapus.
   Untuk project web, pastikan **Root Directory** `web` dan **Output Directory** `dist`.
-- **“Permintaan tidak dapat diproses (404)”** → API belum dideploy atau `VITE_API_BASE_URL`
-  salah. Buka `https://alamat-api/api/health`.
+- **“Permintaan tidak dapat diproses (404)”** → API belum dideploy atau alamat proxy di
+  `web/vercel.json` salah. Buka `https://hmporganisasi-one.vercel.app/api/health`.
 - **`/api/health` 500** → periksa `APP_KEY`, `DB_*`, dan Runtime Logs di Vercel.
 - **Login gagal 401** → akun ada di `public.users`, bukan Supabase Authentication. Cek
   `select email, role, left(password, 4) from public.users;` (`$2y$`).
