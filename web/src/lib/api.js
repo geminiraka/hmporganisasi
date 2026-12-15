@@ -82,12 +82,14 @@ export async function api(path, { method = 'GET', body, auth = true } = {}) {
       window.dispatchEvent(new Event('auth:expired'))
     }
 
-    const isMissingApi = response.status === 404 && !payload
+    const contentType = response.headers.get('content-type') || ''
+    const isHtml = contentType.includes('text/html')
+    const isMissingApi = !payload && (response.status === 404 || isHtml)
 
     throw new ApiError(
       isMissingApi
-        ? 'API tidak ditemukan. Pastikan VITE_API_BASE_URL menunjuk ke server Laravel.'
-        : payload?.message || 'Permintaan tidak dapat diproses.',
+        ? `API Laravel tidak ditemukan (${response.status}). Periksa VITE_API_BASE_URL.`
+        : payload?.message || `Permintaan tidak dapat diproses (${response.status}).`,
       response.status,
       payload?.errors || {},
     )

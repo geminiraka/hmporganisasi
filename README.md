@@ -158,6 +158,22 @@ agar cocok dengan `Hash::check` Laravel. Aman dijalankan berulang (`on conflict`
 | Dosen pembina | `dosen@hmpppkn.ac.id` | Dasbor dosen dan presensi |
 | Anggota | `anggota@hmpppkn.ac.id` | Dasbor anggota dan presensi |
 
+### Troubleshooting login
+
+- **Authentication → Users di Supabase kosong?** Itu normal. Aplikasi memakai login
+  Laravel/Sanctum; akun tersimpan di **Table Editor → public → users**, bukan `auth.users`.
+- **“Permintaan tidak dapat diproses”** berarti frontend tidak bisa menghubungi API Laravel.
+  Buka `https://alamat-api/api/health`. Jika 404 atau tidak bisa dibuka, API belum dideploy.
+  Set `VITE_API_BASE_URL` di Vercel (tanpa `/api`), lalu redeploy.
+- Cek akun:
+  ```sql
+  select email, role, left(password, 4) as hash_prefix from public.users;
+  ```
+  `hash_prefix` harus `$2y$`.
+- Jika SQL dijalankan dengan `GANTI-SANDI-INI!` tanpa menggantinya, kata sandi akun menjadi
+  frasa itu. Jalankan ulang SQL dengan kata sandi yang diinginkan atau gunakan `AccountSeeder`.
+- Login memakai `POST /api/auth/login` pada Laravel, bukan Supabase Authentication.
+
 ## Panel superadmin
 
 Masuk sebagai superadmin untuk membuka `/superadmin`. Panel ini mengatur warna, font, ikon logo,
@@ -216,7 +232,7 @@ Layanan Go memakai header `X-Service-Token` dan hanya dipanggil dari Laravel.
 
 ## Deploy frontend ke Vercel
 
-Gunakan repo yang benar: **`https://github.com/mdaffaalaudintrenggale/hmpppkn`**, branch `main`.
+Gunakan repo yang benar: **`https://github.com/geminiraka/hmporganisasi`**, branch `main`.
 Jangan memakai repo/fork lain agar perubahan terbaru ikut ter-deploy.
 
 1. Vercel → **Add New Project** → import repo di atas.
@@ -278,7 +294,7 @@ isi `APP_KEY`, `DB_PASSWORD`, `SEED_ACCOUNT_PASSWORD`, dan `APP_URL` ketika dimi
 Migrations berjalan otomatis dari Dockerfile.
 
 Jika Vercel masih menampilkan 404 atau akun lama, periksa **Project → Settings → Git**.
-Pastikan repo yang terhubung adalah `mdaffaalaudintrenggale/hmpppkn` branch `main`,
+Pastikan repo yang terhubung adalah `geminiraka/hmporganisasi` branch `main`,
 Root Directory `web`. Hapus lalu impor ulang proyek bila masih memakai repo/fork lain.
 
 Catatan: container Render memiliki penyimpanan sementara, jadi file upload

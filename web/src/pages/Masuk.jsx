@@ -103,6 +103,13 @@ export default function Masuk() {
             bisa melihat presensi masing-masing.
           </p>
 
+          {import.meta.env.PROD && !import.meta.env.VITE_API_BASE_URL ? (
+            <p className="mt-3 border-l-2 border-signal bg-signal-soft px-3 py-2 text-[0.7rem] leading-relaxed text-signal-ink">
+              API Laravel belum diarahkan. Set <code>VITE_API_BASE_URL</code> di Vercel ke alamat
+              API, lalu redeploy.
+            </p>
+          ) : null}
+
           <form onSubmit={submit} className="mt-5 space-y-4">
             {error ? <ErrorNote error={error} /> : null}
 
