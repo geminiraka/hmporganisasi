@@ -82,18 +82,24 @@ Route::middleware('auth:sanctum')->group(function () {
 });
 
 Route::get('/health', function () {
+    $error = null;
+
     try {
         DB::select('select 1');
         $database = 'ok';
         $status = 200;
-    } catch (Throwable) {
+    } catch (Throwable $exception) {
         $database = 'error';
         $status = 503;
+        $error = mb_substr(preg_replace('/\s+/', ' ', $exception->getMessage()), 0, 240);
     }
 
     return response()->json([
         'status' => $database === 'ok' ? 'ok' : 'degraded',
         'database' => $database,
+        'driver' => config('database.default'),
+        'host' => config('database.connections.'.config('database.default').'.host'),
+        'error' => $error,
         'app' => 'kabinet-aksara-api',
         'time' => now()->toIso8601String(),
     ], $status);
