@@ -1,9 +1,9 @@
 #requires -Version 5.1
 <#
 .SYNOPSIS
-  Menyalakan API Laravel, layanan presensi Go, dan frontend Vite.
+  Menyalakan API Laravel dan frontend Vite.
 .DESCRIPTION
-  Skrip ini memeriksa prasyarat, menyiapkan basis data demo bila belum ada, lalu
+  Skrip ini memeriksa prasyarat, menyiapkan basis data demo bila memakai SQLite, lalu
   membuka satu jendela untuk tiap layanan. Tutup jendelanya untuk menghentikan.
 .EXAMPLE
   .\start.ps1
@@ -19,7 +19,6 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 $api = Join-Path $root 'api'
 $web = Join-Path $root 'web'
-$presensi = Join-Path $root 'presensi'
 
 function Write-Step($message) {
     Write-Host "  $message" -ForegroundColor DarkGray
@@ -62,18 +61,12 @@ if (-not $php) {
     throw 'PHP tidak ditemukan. Pasang PHP 8.3+ atau sesuaikan path di start.ps1.'
 }
 
-$go = (Get-Command go -ErrorAction SilentlyContinue).Source
-if (-not $go) {
-    throw 'Go tidak ditemukan. Pasang Go 1.24+ lalu buka terminal baru.'
-}
-
 $npm = (Get-Command npm.cmd -ErrorAction SilentlyContinue).Source
 if (-not $npm) {
     throw 'npm.cmd tidak ditemukan. Pasang Node.js 22+ lalu buka terminal baru.'
 }
 
 Write-Ok "PHP   $php"
-Write-Ok "Go    $go"
 Write-Ok "npm   $npm"
 
 # --- persiapan pertama kali ------------------------------------------------
@@ -93,7 +86,8 @@ if (-not (Test-Path (Join-Path $api 'vendor'))) {
 }
 
 $database = Join-Path $api 'database\database.sqlite'
-if (-not (Test-Path $database)) {
+$usesSqlite = -not (Select-String -Path (Join-Path $api '.env') -Pattern '^DB_CONNECTION=pgsql' -Quiet)
+if ($usesSqlite -and -not (Test-Path $database)) {
     Write-Step 'Membuat basis data demo...'
     New-Item -ItemType File -Path $database -Force | Out-Null
     & $php (Join-Path $api 'artisan') migrate --seed --force | Out-Null
@@ -117,16 +111,6 @@ if (Test-Port 8123) {
     $started += $process
 }
 
-if (Test-Port 8081) {
-    Write-Step 'Layanan presensi sudah berjalan di port 8081, dilewati.'
-} else {
-    Write-Step 'Menyalakan layanan presensi Go di http://127.0.0.1:8081 ...'
-    $env:PRESENSI_TOKEN = 'aksara-dev-token'
-    $env:PORT = '8081'
-    $process = Start-Process -FilePath $go -ArgumentList 'run', '.' -WorkingDirectory $presensi -PassThru
-    $started += $process
-}
-
 if (Test-Port 5173) {
     Write-Step 'Frontend Vite sudah berjalan di port 5173, dilewati.'
 } else {
@@ -141,20 +125,18 @@ if ($started.Count -gt 0) {
     if (-not (Wait-Endpoint 'http://127.0.0.1:8123/api/health')) {
         Write-Warning 'API Laravel belum menjawab. Periksa jendela API untuk pesan galat.'
     }
-    if (-not (Wait-Endpoint 'http://127.0.0.1:8081/health')) {
-        Write-Warning 'Layanan presensi belum menjawab. Periksa jendela presensi.'
-    }
 }
 
 Write-Host ''
 Write-Host '  Buka  http://localhost:5173' -ForegroundColor Cyan
 Write-Host '  API   http://127.0.0.1:8123/api/health' -ForegroundColor DarkGray
-Write-Host '  Go    http://127.0.0.1:8081/health' -ForegroundColor DarkGray
 Write-Host ''
-Write-Host '  Akun demo (kata sandi aksara2026):' -ForegroundColor DarkGray
-Write-Host '    admin@kabinetaksara.sch.id    panel admin' -ForegroundColor DarkGray
-Write-Host '    ketua@kabinetaksara.sch.id    dasbor pengurus' -ForegroundColor DarkGray
-Write-Host '    anggota@kabinetaksara.sch.id  dasbor anggota' -ForegroundColor DarkGray
+Write-Host '  Akun (kata sandi dari SEED_ACCOUNT_PASSWORD di api/.env):' -ForegroundColor DarkGray
+Write-Host '    superadmin@hmpppkn.ac.id    panel superadmin' -ForegroundColor DarkGray
+Write-Host '    sekretariat@hmpppkn.ac.id   panel admin' -ForegroundColor DarkGray
+Write-Host '    ketua@hmpppkn.ac.id         dasbor pengurus' -ForegroundColor DarkGray
+Write-Host '    dosen@hmpppkn.ac.id         dasbor dosen' -ForegroundColor DarkGray
+Write-Host '    anggota@hmpppkn.ac.id       dasbor anggota' -ForegroundColor DarkGray
 Write-Host ''
 Write-Host '  Tutup jendela layanan untuk menghentikan.' -ForegroundColor DarkGray
 

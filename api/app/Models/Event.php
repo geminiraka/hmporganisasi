@@ -9,13 +9,14 @@ class Event extends Model
 {
     protected $fillable = [
         'title', 'slug', 'description', 'location', 'starts_at', 'ends_at',
-        'category', 'attendance_code', 'is_public',
+        'category', 'attendance_code', 'is_public', 'presensi_active',
     ];
 
     protected $casts = [
         'starts_at' => 'datetime',
         'ends_at' => 'datetime',
         'is_public' => 'boolean',
+        'presensi_active' => 'boolean',
     ];
 
     public function attendances(): HasMany

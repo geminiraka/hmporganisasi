@@ -6,43 +6,31 @@ use App\Http\Controllers\Controller;
 use App\Models\Attendance;
 use App\Models\Event;
 use App\Models\Member;
-use App\Services\PresensiClient;
 use App\Support\Presenter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 
 class PresensiController extends Controller
 {
-    public function __construct(private readonly PresensiClient $presensi) {}
-
     public function activate(Event $event)
     {
-        $result = $this->presensi->sync($event);
+        $event->update(['presensi_active' => true]);
 
-        if (! $result['ok']) {
-            return response()->json([
-                'message' => $result['data']['message'] ?? 'Layanan presensi menolak sinkronisasi.',
-            ], $result['status'] >= 500 ? 503 : 422);
-        }
+        $roster = Member::where('is_active', true)->count();
 
         return response()->json([
-            'message' => 'Roster dikirim ke layanan presensi.',
-            'data' => array_merge($result['data'], [
+            'message' => 'Roster presensi diaktifkan.',
+            'data' => [
+                'roster' => $roster,
                 'event_code' => $event->attendance_code,
                 'event_title' => $event->title,
-            ]),
+            ],
         ]);
     }
 
     public function show(Event $event)
     {
-        $result = $this->presensi->records($event);
-
-        if ($result['ok']) {
-            return response()->json(array_merge(['synced' => true], $result['data']));
-        }
-
-        if ($result['status'] === 404) {
+        if (! $event->presensi_active) {
             return response()->json([
                 'synced' => false,
                 'event_code' => $event->attendance_code,
@@ -55,9 +43,54 @@ class PresensiController extends Controller
             ]);
         }
 
+        $members = Member::with('division')
+            ->where('is_active', true)
+            ->orderBy('sort_order')
+            ->get();
+
+        $attendances = Attendance::with('member.division')
+            ->where('event_id', $event->id)
+            ->get();
+
+        $roster = $members->count();
+        $checkedIn = $attendances->count();
+
+        $records = $attendances
+            ->map(fn (Attendance $attendance) => [
+                'member_id' => $attendance->member_id,
+                'name' => $attendance->member?->name,
+                'position' => $attendance->member?->position,
+                'division' => $attendance->member?->division?->name ?: 'Pengurus inti',
+                'code' => $attendance->member?->code,
+                'checked_in_at' => $attendance->checked_in_at?->toIso8601String(),
+                'status' => $attendance->status,
+            ])
+            ->filter(fn (array $record) => $record['name'] !== null)
+            ->values();
+
+        $byDivision = $members
+            ->groupBy(fn (Member $member) => $member->division?->name ?: 'Pengurus inti')
+            ->map(function ($group, string $division) use ($attendances): array {
+                $memberIds = $group->pluck('id');
+
+                return [
+                    'division' => $division,
+                    'total' => $memberIds->count(),
+                    'checked_in' => $attendances->whereIn('member_id', $memberIds)->count(),
+                ];
+            })
+            ->values();
+
         return response()->json([
-            'message' => $result['data']['message'] ?? 'Layanan presensi tidak tersedia.',
-        ], 503);
+            'synced' => true,
+            'event_code' => $event->attendance_code,
+            'title' => $event->title,
+            'roster' => $roster,
+            'checked_in' => $checkedIn,
+            'percent' => $roster > 0 ? (int) round(($checkedIn / $roster) * 100) : 0,
+            'records' => $records,
+            'by_division' => $byDivision,
+        ]);
     }
 
     public function checkin(Event $event, Request $request)
@@ -66,49 +99,58 @@ class PresensiController extends Controller
             'member_code' => ['required', 'string', 'max:20'],
         ]);
 
-        $result = $this->presensi->checkin($event, $payload['member_code']);
-
-        if (! $result['ok']) {
+        if (! $event->presensi_active) {
             return response()->json([
-                'message' => $result['data']['message'] ?? 'Presensi gagal diproses.',
-            ], $result['status'] >= 500 ? 503 : $result['status']);
+                'message' => 'Aktifkan presensi terlebih dahulu.',
+            ], 422);
         }
 
-        $data = $result['data'];
-        $member = Member::with('division')->find($data['member']['id'] ?? 0);
+        $member = Member::with('division')
+            ->where('is_active', true)
+            ->whereRaw('lower(code) = ?', [strtolower(trim($payload['member_code']))])
+            ->first();
 
-        if ($member && ! empty($data['checked_in_at'])) {
-            Attendance::updateOrCreate(
-                ['event_id' => $event->id, 'member_id' => $member->id],
-                [
-                    'status' => 'hadir',
-                    'method' => 'kode',
-                    'checked_in_at' => Carbon::parse($data['checked_in_at']),
+        if (! $member) {
+            return response()->json([
+                'message' => 'Kode anggota tidak ditemukan di roster.',
+            ], 422);
+        }
+
+        $existing = Attendance::where('event_id', $event->id)
+            ->where('member_id', $member->id)
+            ->first();
+
+        if ($existing) {
+            return response()->json([
+                'message' => 'Kode ini sudah tercatat hadir sebelumnya.',
+                'duplicate' => true,
+                'data' => [
+                    'member' => Presenter::member($member),
+                    'checked_in_at' => $existing->checked_in_at?->toIso8601String(),
                 ],
-            );
+            ]);
         }
+
+        $attendance = Attendance::create([
+            'event_id' => $event->id,
+            'member_id' => $member->id,
+            'status' => 'hadir',
+            'method' => 'kode',
+            'checked_in_at' => now(),
+        ]);
 
         return response()->json([
-            'message' => ($data['duplicate'] ?? false)
-                ? 'Kode ini sudah tercatat hadir sebelumnya.'
-                : 'Kehadiran tercatat.',
-            'duplicate' => (bool) ($data['duplicate'] ?? false),
-            'data' => array_merge($data, [
-                'member' => $member ? Presenter::member($member) : $data['member'],
-            ]),
+            'message' => 'Kehadiran tercatat.',
+            'duplicate' => false,
+            'data' => [
+                'member' => Presenter::member($member),
+                'checked_in_at' => $attendance->checked_in_at?->toIso8601String(),
+            ],
         ]);
     }
 
     public function undo(Event $event, Member $member)
     {
-        $result = $this->presensi->undo($event, $member->id);
-
-        if (! $result['ok']) {
-            return response()->json([
-                'message' => $result['data']['message'] ?? 'Catatan tidak bisa dibatalkan.',
-            ], $result['status'] >= 500 ? 503 : 422);
-        }
-
         Attendance::where('event_id', $event->id)->where('member_id', $member->id)->delete();
 
         return response()->json(['message' => 'Kehadiran dibatalkan.']);
@@ -116,15 +158,30 @@ class PresensiController extends Controller
 
     public function export(Event $event)
     {
-        $result = $this->presensi->export($event);
+        $rows = Attendance::with('member.division')
+            ->where('event_id', $event->id)
+            ->orderBy('checked_in_at')
+            ->get();
 
-        if (! $result['ok']) {
-            return response()->json([
-                'message' => $result['data']['message'] ?? 'Ekspor gagal.',
-            ], 503);
+        $stream = fopen('php://temp', 'r+');
+        fputcsv($stream, ['Kode', 'Nama', 'Divisi', 'Jabatan', 'Status', 'Waktu']);
+
+        foreach ($rows as $attendance) {
+            fputcsv($stream, [
+                $attendance->member?->code,
+                $attendance->member?->name,
+                $attendance->member?->division?->name ?: 'Pengurus inti',
+                $attendance->member?->position,
+                $attendance->status,
+                $attendance->checked_in_at ? Carbon::parse($attendance->checked_in_at)->toDateTimeString() : '',
+            ]);
         }
 
-        return response($result['body'], 200, [
+        rewind($stream);
+        $csv = stream_get_contents($stream);
+        fclose($stream);
+
+        return response($csv, 200, [
             'Content-Type' => 'text/csv; charset=utf-8',
             'Content-Disposition' => 'attachment; filename="presensi-'.$event->attendance_code.'.csv"',
         ]);

@@ -16,6 +16,8 @@ web/.env.*.local
 web/dist/
 .hallmark/
 presensi/*.exe
+.vercel/
+api/.vercel/
 
 # Berkas sistem dan editor
 .DS_Store

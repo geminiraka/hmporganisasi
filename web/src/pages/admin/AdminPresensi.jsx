@@ -146,7 +146,7 @@ export default function AdminPresensi() {
         <div>
           <h1 className="font-serif text-[clamp(2rem,3.6vw,2.8rem)] leading-tight">Presensi</h1>
           <p className="mt-1 max-w-[62ch] text-sm text-ink-2">
-            Sinkronkan roster ke layanan Go, lalu catat kode anggota.
+            Aktifkan presensi agenda, lalu catat kode anggota yang hadir.
           </p>
         </div>
         <button
@@ -213,10 +213,6 @@ export default function AdminPresensi() {
       ) : presensiApi.error ? (
         <div className="mt-5">
           <ErrorNote error={presensiApi.error} onRetry={presensiApi.reload} />
-          <p className="mt-3 text-xs leading-relaxed text-ink-3">
-            Jalankan layanan Go dengan perintah <code className="bg-paper-3 px-1">go run .</code> di
-            folder <code className="bg-paper-3 px-1">presensi</code>, lalu muat ulang halaman.
-          </p>
         </div>
       ) : presensiApi.loading && !presensi ? (
         <Loading lines={6} />
@@ -224,8 +220,8 @@ export default function AdminPresensi() {
         <div className="mt-6 border border-line bg-paper-2 p-6">
           <h2 className="font-serif text-2xl">Presensi belum diaktifkan.</h2>
           <p className="mt-2 max-w-[60ch] text-sm leading-relaxed text-ink-2">
-            Kirim roster anggota ke layanan presensi lebih dulu. Setelah aktif, anggota bisa
-            menyebutkan kode masing-masing di pintu masuk.
+            Aktifkan presensi agenda lebih dulu. Setelah aktif, anggota bisa menyebutkan kode
+            masing-masing di pintu masuk.
           </p>
           <div className="mt-4 flex flex-wrap gap-3">
             <button type="button" className="btn btn-primary" onClick={activate} disabled={busy}>
@@ -279,7 +275,7 @@ export default function AdminPresensi() {
                   disabled={busy}
                   className="text-xs text-ink-3 hover:text-forest"
                 >
-                  Sinkronkan ulang roster
+                  Perbarui presensi
                 </button>
               </div>
             </div>

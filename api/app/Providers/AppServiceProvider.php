@@ -12,23 +12,11 @@ use App\Models\Program;
 use App\Models\ShowcaseCard;
 use App\Models\SiteFont;
 use App\Models\SiteSetting;
-use App\Services\PresensiClient;
 use App\Support\PortalCache;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
 {
-    /**
-     * Register any application services.
-     */
-    public function register(): void
-    {
-        $this->app->bind(PresensiClient::class, fn () => new PresensiClient(
-            config('services.presensi.url'),
-            config('services.presensi.token'),
-        ));
-    }
-
     /**
      * Bootstrap any application services.
      */

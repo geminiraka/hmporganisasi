@@ -1,0 +1,14 @@
+/vendor
+/node_modules
+/database/*.sqlite
+/database/*.sqlite-journal
+/storage/app/public/*
+/storage/framework/*
+/storage/logs/*
+/bootstrap/cache/*
+/.env
+/.env.*
+!/.env.example
+/.git
+/.idea
+/.vscode

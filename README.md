@@ -12,15 +12,18 @@ agenda berasal dari seeder, bukan data sekolah sungguhan.
 
 | Bagian | Teknologi | Port |
 | --- | --- | --- |
-| `api/` | Laravel 13, Sanctum, SQLite, PHP 8.3+ | 8123 |
-| `presensi/` | Go 1.24, standard library, JSON file | 8081 |
+| `api/` | Laravel 13, Sanctum, PostgreSQL Supabase, PHP 8.3+ | 8123 |
 | `web/` | React 19, Vite 8, Tailwind 4, React Router 7 | 5173 |
 | `worker/` | Cloudflare Worker, cron keep-alive Supabase | — |
 
-Laravel adalah sumber data dan otentikasi. Go menangani roster presensi, pencatatan kehadiran,
-statistik per divisi, dan ekspor CSV; Laravel mem-proxy permintaan presensi dan mencerminkan
-kehadiran ke basis data agar dasbor anggota tetap konsisten. Vite mem-proxy `/api` ke Laravel
-sehingga frontend tidak perlu konfigurasi CORS saat pengembangan.
+Laravel adalah sumber data, otentikasi, dan pencatatan presensi. Presensi (roster, check-in,
+statistik per divisi, ekspor CSV) ditangani langsung oleh API, tanpa server tambahan. Folder
+`presensi/` (Go) masih tersimpan untuk pemakaian lokal opsional, tetapi produksi tidak
+memerlukannya. Vite mem-proxy `/api` ke Laravel sehingga frontend tidak perlu konfigurasi CORS
+saat pengembangan.
+
+Produksi hanya memakai **dua layanan**: Vercel (frontend React + API Laravel) dan Supabase
+(database + penyimpanan media). Tidak ada VPS, Render, atau layanan presensi terpisah.
 
 ## Menjalankan di Windows
 
@@ -37,19 +40,14 @@ Cara cepat:
 Skrip memeriksa port, menyalakan ketiga layanan, dan menunggu API siap. Buka
 <http://localhost:5173>.
 
-Cara manual, dari tiga terminal:
+Cara manual, dari dua terminal:
 
 ```powershell
 # terminal 1 - API
 cd api
 C:\xampp\php\php.exe artisan serve --host=127.0.0.1 --port=8123
 
-# terminal 2 - presensi
-cd presensi
-$env:PRESENSI_TOKEN = "aksara-dev-token"
-go run .
-
-# terminal 3 - web
+# terminal 2 - web
 cd web
 npm.cmd run dev
 ```
@@ -79,9 +77,6 @@ C:\xampp\php\composer.phar install
 
 cd ..\web
 npm.cmd install
-
-cd ..\presensi
-go mod download
 ```
 
 ## Supabase
@@ -130,6 +125,13 @@ npm.cmd install
 npx wrangler login
 npm.cmd run deploy
 ```
+
+### Penyimpanan media
+
+Unggahan (foto anggota, logo, kartu, font, video) disimpan ke **Supabase Storage** saat
+`SUPABASE_SERVICE_KEY` diisi. Buat bucket lewat panel Superadmin atau biarkan API membuat bucket
+`media` otomatis pada unggahan pertama. Service role key hanya disimpan sebagai environment
+variable server; jangan pernah memasukkannya ke `web/`.
 
 ### Memindahkan database lain
 
@@ -187,7 +189,7 @@ Perubahan tema langsung diterapkan ke portal publik setelah disimpan.
 2. Kirim aspirasi dari `/aspirasi` tanpa login. Simpan nomor referensi yang muncul.
 3. Masuk sebagai admin, buka **Aspirasi**, ubah status dan tulis jawaban. Aspirasi yang selesai
    muncul di daftar publik.
-4. Buka **Presensi**, pilih agenda, lalu **Aktifkan presensi** untuk mengirim roster ke Go.
+4. Buka **Presensi**, pilih agenda, lalu **Aktifkan presensi**.
 5. Catat kode anggota, misalnya `ARK-109`, lalu batalkan bila ingin mengulang. Unduh CSV untuk
    rekap.
 6. Masuk sebagai anggota untuk melihat kode anggota, agenda mendatang, dan riwayat kehadiran.
@@ -200,13 +202,11 @@ sudah tercatat ditolak sebagai duplikat, bukan dihitung dua kali.
 ```text
 api/
   app/Http/Controllers/Api/        endpoint publik dan admin
-  app/Http/Controllers/Api/Admin/  CRUD, aspirasi, proxy presensi
-  app/Services/PresensiClient.php  klien HTTP ke layanan Go
+  app/Http/Controllers/Api/Admin/  CRUD, aspirasi, presensi
+  app/Support/SupabaseStorage.php  unggahan media ke Supabase Storage
   database/seeders/                seluruh isi demo
   routes/api.php                   daftar endpoint
-presensi/
-  main.go                          server presensi, token layanan, CSV
-  main_test.go                     tes handler dan penyimpanan
+presensi/                          layanan Go opsional untuk lokal (tidak dipakai produksi)
 web/
   src/pages/                       halaman publik, dasbor, admin
   src/components/                  header, footer, komponen UI
@@ -228,49 +228,43 @@ Semua endpoint berada di bawah `/api`.
 - Admin: `/admin/overview`, `/admin/members`, `/admin/programs`, `/admin/events`, `/admin/posts`,
   `/admin/aspirations`, serta `/admin/events/{event}/presensi/*`.
 
-Layanan Go memakai header `X-Service-Token` dan hanya dipanggil dari Laravel.
+Layanan presensi ditangani Laravel sendiri: roster diambil dari tabel `members`, kehadiran
+disimpan di tabel `attendances`, dan CSV dibuat saat diunduh. Tidak ada header `X-Service-Token`.
 
-## Deploy frontend ke Vercel
+## Deploy ke Vercel + Supabase (tanpa server lain)
 
 Gunakan repo yang benar: **`https://github.com/geminiraka/hmporganisasi`**, branch `main`.
 Jangan memakai repo/fork lain agar perubahan terbaru ikut ter-deploy.
 
-1. Vercel → **Add New Project** → import repo di atas.
+Arsitektur produksi:
+
+```text
+Browser → Vercel (web/, React)  →  Vercel (api/, Laravel)  →  Supabase (PostgreSQL, Storage)
+```
+
+Dua project Vercel dibuat dari repo yang sama:
+
+| Project | Root Directory | Peran |
+| --- | --- | --- |
+| `hmpppkn-web` | `web` | Frontend React/Vite |
+| `hmpppkn-api` | `api` | API Laravel sebagai PHP Function |
+
+### 1. Deploy API Laravel (`hmpppkn-api`)
+
+1. Vercel → **Add New Project** → import repo tadi.
 2. Isi:
-   - **Root Directory:** `web`
-   - **Framework Preset:** `Vite`
-   - **Build Command:** `npm run build`
-   - **Output Directory:** `dist`
-   - **Install Command:** `npm install`
-3. Tambahkan environment variable:
+   - **Project Name:** `hmpppkn-api`
+   - **Root Directory:** `api`
+   - **Framework Preset:** `Other`
+   - **Build/Install Command:** biarkan kosong
+3. `api/vercel.json` sudah menyetel runtime `vercel-php@0.9.0`, entrypoint `api/index.php`,
+   region `sin1`, dan variabel non-rahasia (`CACHE_STORE=array`, `SESSION_DRIVER=array`,
+   `QUEUE_CONNECTION=sync`, `LOG_CHANNEL=stderr`). Composer dijalankan otomatis oleh runtime,
+   jadi `vendor/` tidak perlu di-commit.
+4. Tambahkan **Environment Variables** (Production dan Preview):
    ```
-   VITE_API_BASE_URL=https://alamat-api-laravel-anda
-   ```
-   Tanpa `/api` di belakangnya. Kosongkan saat pengembangan lokal.
-4. Deploy. File `web/vercel.json` sudah menangani refresh langsung ke `/admin`,
-   `/superadmin`, `/profil`, dan route lain sehingga tidak lagi 404.
-5. Setiap mengubah environment variable, lakukan **Redeploy**.
-
-Vercel hanya menjalankan frontend React. Login dan data akan menampilkan
-“Permintaan tidak dapat diproses” selama API Laravel belum online atau
-`VITE_API_BASE_URL` belum benar.
-
-### Deploy API Laravel
-
-Vercel tidak bisa menjalankan Laravel/PHP. Deploy folder `api/` ke host PHP 8.3+,
-misalnya Render, Railway, Fly.io, atau VPS. Dockerfile sudah tersedia di
-`api/Dockerfile`.
-
-Contoh Render:
-
-1. **New Web Service** → repo yang sama → **Root Directory** `api` →
-   **Runtime Docker**.
-2. Isi environment:
-   ```
-   APP_ENV=production
-   APP_DEBUG=false
-   APP_KEY=base64:...            # hasil: php artisan key:generate --show
-   APP_URL=https://alamat-api-anda
+   APP_KEY=base64:...                # php artisan key:generate --show
+   APP_URL=https://hmpppkn-api.vercel.app
    APP_TIMEZONE=Asia/Jakarta
    DB_CONNECTION=pgsql
    DB_HOST=aws-0-ap-southeast-2.pooler.supabase.com
@@ -279,28 +273,72 @@ Contoh Render:
    DB_USERNAME=postgres.uevmgutbavvkfviitufd
    DB_PASSWORD=...
    DB_SSLMODE=require
-   SESSION_DRIVER=file
-   CACHE_STORE=file
-   QUEUE_CONNECTION=sync
+   FRONTEND_URL=https://hmpppkn-web.vercel.app
    SEED_ACCOUNT_PASSWORD=...
-   FRONTEND_URL=https://alamat-vercel-anda
+   SUPABASE_URL=https://uevmgutbavvkfviitufd.supabase.co
+   SUPABASE_SERVICE_KEY=...          # Project Settings → API → service_role
+   SUPABASE_STORAGE_BUCKET=media
    ```
-3. Deploy, lalu buka `https://alamat-api-anda/api/health`. Harus muncul
+5. **Deploy**, lalu buka `https://hmpppkn-api.vercel.app/api/health`. Balasan yang benar:
    `{"status":"ok","database":"ok"}`.
-4. Salin alamat API ke `VITE_API_BASE_URL` di Vercel, lalu redeploy.
+6. Jika muncul error, buka **Deployments → Runtime Logs**. Penyebab umum: `APP_KEY` kosong,
+   `DB_PASSWORD` salah, atau `SUPABASE_SERVICE_KEY` belum diisi.
 
-Blueprint Render juga tersedia di `render.yaml` (root repo). Saat membuat Blueprint,
-isi `APP_KEY`, `DB_PASSWORD`, `SEED_ACCOUNT_PASSWORD`, dan `APP_URL` ketika diminta.
-Migrations berjalan otomatis dari Dockerfile.
+Catatan Vercel: body request dibatasi sekitar 4,5 MB, jadi unggahan video besar akan ditolak.
+Semua berkas disimpan ke Supabase Storage agar tidak hilang saat redeploy.
 
-Jika Vercel masih menampilkan 404 atau akun lama, periksa **Project → Settings → Git**.
-Pastikan repo yang terhubung adalah `geminiraka/hmporganisasi` branch `main`,
-Root Directory `web`. Hapus lalu impor ulang proyek bila masih memakai repo/fork lain.
+### 2. Deploy frontend (`hmpppkn-web`)
 
-Catatan: container Render memiliki penyimpanan sementara, jadi file upload
-(foto/logo/video) hilang saat redeploy. Untuk produksi, pindahkan media ke
-Supabase Storage. Layanan presensi Go juga perlu host terpisah dan diisi ke
-`PRESENSI_URL`.
+1. Vercel → **Add New Project** → import repo yang sama.
+2. Isi:
+   - **Project Name:** `hmpppkn-web`
+   - **Root Directory:** `web`
+   - **Framework Preset:** `Vite`
+   - **Build Command:** `npm run build`
+   - **Output Directory:** `dist`
+   - **Install Command:** `npm install`
+3. Tambahkan environment variable:
+   ```
+   VITE_API_BASE_URL=https://hmpppkn-api.vercel.app
+   ```
+   Tanpa `/api` di belakangnya. Kosongkan saat pengembangan lokal.
+4. Deploy. `web/vercel.json` menangani refresh langsung ke `/admin`, `/superadmin`, `/profil`,
+   dan route lain sehingga tidak 404.
+5. Setiap mengubah environment variable, lakukan **Redeploy**.
+
+Jika alamat project berbeda, sesuaikan `FRONTEND_URL` di API dan `VITE_API_BASE_URL` di web,
+lalu redeploy keduanya.
+
+### 3. Menyiapkan database dan akun
+
+Jalankan dari komputer (bukan dari Vercel), dengan `api/.env` menunjuk ke Supabase:
+
+```powershell
+cd api
+C:\xampp\php\php.exe artisan migrate --force
+C:\xampp\php\php.exe artisan db:seed --class=AccountSeeder --force
+```
+
+Alternatif tanpa CLI: jalankan `api/database/supabase_create_accounts.sql` di **SQL Editor**
+Supabase setelah mengganti `GANTI-SANDI-INI!`.
+
+### 4. Keep-alive Supabase
+
+Supabase Free mempause proyek setelah tidak ada aktivitas. Deploy `worker/` ke Cloudflare
+(masih gratis) mengikuti [`worker/README.md`](worker/README.md) atau `worker/deploy.cmd`.
+Worker memanggil Supabase tiap 3 jam. Bila Cloudflare tidak dipakai, cukup buka situs sekali
+setiap beberapa hari.
+
+### Troubleshooting
+
+- **“Permintaan tidak dapat diproses (404)”** → API belum dideploy atau `VITE_API_BASE_URL`
+  salah. Buka `https://alamat-api/api/health`.
+- **`/api/health` 500** → periksa `APP_KEY`, `DB_*`, dan Runtime Logs di Vercel.
+- **Login gagal 401** → akun ada di `public.users`, bukan Supabase Authentication. Cek
+  `select email, role, left(password, 4) from public.users;` (`$2y$`).
+- **Unggah media 503** → `SUPABASE_SERVICE_KEY` belum diisi di project API.
+- **404 saat refresh `/admin`** → pastikan project web memakai `web/vercel.json` dan Root
+  Directory `web`.
 
 ## Sebelum dipakai sungguhan
 
@@ -308,12 +346,12 @@ Supabase Storage. Layanan presensi Go juga perlu host terpisah dan diisi ke
   Nilai awal tetap dibaca dari `api/config/organisasi.php` atau `.env`; `web/src/content/site.js` hanya
   menjadi cadangan bila API belum bisa dihubungi.
 - Atur zona waktu lewat `APP_TIMEZONE` (bawaan `Asia/Jakarta`) agar jadwal agenda tampil sesuai WIB.
-- Ganti kata sandi akun awal dan `PRESENSI_TOKEN`; jangan pakai token contoh.
+- Ganti kata sandi akun awal; jangan pakai sandi contoh.
 - Set `APP_ENV=production`, `APP_DEBUG=false`, dan `APP_KEY` yang baru.
-- Pindah dari SQLite ke MySQL/PostgreSQL bila trafik dan jumlah penulis bertambah.
-- Jalankan `npm.cmd run build` lalu sajikan `web/dist` dari web server. Atur proxy `/api` ke
-  Laravel dan pertahankan HTTPS.
+- Basis data sudah di Supabase PostgreSQL. Untuk pengembangan offline, SQLite masih bisa dipakai
+  lewat `DB_CONNECTION=sqlite`.
+- Jalankan `npm.cmd run build` untuk memeriksa build frontend sebelum push.
 - Batasi panel admin dengan aturan peran yang sudah ada, tambahkan backup basis data, dan pantau
-  log Laravel serta layanan presensi.
+  Runtime Logs Vercel.
 - Ganti data demo dengan data sekolah yang sebenarnya, termasuk anggota, divisi, program, agenda,
   kabar, dan aspirasi.
