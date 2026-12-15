@@ -334,6 +334,11 @@ mengikuti [`worker/README.md`](worker/README.md).
 
 ### Troubleshooting
 
+- **`STATIC_BUILD_NO_OUT_DIR: No Output Directory named "dist"`** → project API terdeteksi
+  sebagai Vite. Di **Settings → Build & Development Settings**, set **Framework Preset: Other**,
+  kosongkan **Build Command**, **Output Directory**, dan **Install Command**, lalu redeploy.
+  Penyebab lama: `api/package.json` dan `api/vite.config.js` bawaan Laravel sudah dihapus.
+  Untuk project web, pastikan **Root Directory** `web` dan **Output Directory** `dist`.
 - **“Permintaan tidak dapat diproses (404)”** → API belum dideploy atau `VITE_API_BASE_URL`
   salah. Buka `https://alamat-api/api/health`.
 - **`/api/health` 500** → periksa `APP_KEY`, `DB_*`, dan Runtime Logs di Vercel.
