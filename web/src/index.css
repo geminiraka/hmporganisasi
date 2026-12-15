@@ -1,41 +1,41 @@
 @import "tailwindcss";
 
 /* ---------------------------------------------------------------
-   Kabinet Aksara — "panggung kreatif" design system
-   Violet dalam, lavender lembut, oranye berani, kartu membulat.
-   Referensi rasa: kampus kreatif modern. Tetap terang dan terbaca.
+   HMPP PPKn — "Merah Pancasila" design system
+   Merah marun, rose lembut, emas hangat, kartu membulat.
+   Nilai di bawah adalah tema bawaan agar tampilan pertama sudah merah.
 ---------------------------------------------------------------- */
 
 :root {
-  --paper: #f5f1fb;
-  --paper-2: #fcfaff;
-  --paper-3: #e9e1f5;
-  --ink: #1c1035;
-  --ink-2: #53416f;
-  --ink-3: #82729c;
-  --forest: #43128f;
-  --forest-2: #2b0a62;
-  --forest-soft: #ece3fa;
-  --night: #170a3b;
-  --night-2: #261057;
-  --mint: #c9b6f2;
-  --mint-strong: #7a4fd0;
-  --mint-soft: #f1eafc;
-  --signal: #ff7a00;
-  --signal-soft: #fff0df;
-  --signal-ink: #a94c00;
-  --line: #e6ddf3;
-  --line-strong: #cebfe8;
+  --paper: #faf2ec;
+  --paper-2: #fffefd;
+  --paper-3: #d9cdc9;
+  --ink: #2b0d12;
+  --ink-2: #6d5658;
+  --ink-3: #93807f;
+  --forest: #9d1424;
+  --forest-2: #610c16;
+  --forest-soft: #ebcecc;
+  --night: #1c060a;
+  --night-2: #430a12;
+  --mint: #f2c6c2;
+  --mint-strong: #df9f9f;
+  --mint-soft: #f9eae4;
+  --signal: #e7a51b;
+  --signal-soft: #f6e3c2;
+  --signal-ink: #926117;
+  --line: #e3d9d4;
+  --line-strong: #ccc0bc;
   --danger: #b42318;
   --danger-soft: #fde7e2;
-  --focus: #7a4fd0;
+  --focus: #df9f9f;
   --font-body: "Manrope", "Plus Jakarta Sans", "Segoe UI", sans-serif;
   --font-display: "Manrope", "Plus Jakarta Sans", "Segoe UI", sans-serif;
   --radius-control: 999px;
   --radius-card: 1.75rem;
-  --shadow-card: 0 1px 2px rgba(28, 16, 53, 0.04), 0 20px 44px -34px rgba(67, 18, 143, 0.38);
-  --shadow-lift: 0 30px 64px -34px rgba(38, 12, 84, 0.5);
-  --texture-line: rgba(67, 18, 143, 0.045);
+  --shadow-card: 0 1px 2px rgba(43, 13, 18, 0.04), 0 20px 44px -34px rgba(157, 20, 36, 0.38);
+  --shadow-lift: 0 30px 64px -34px rgba(28, 6, 10, 0.5);
+  --texture-line: rgba(157, 20, 36, 0.045);
 }
 
 @theme inline {

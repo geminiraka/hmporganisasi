@@ -1,14 +1,17 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useState } from 'react'
 import { site } from '../content/site'
 import { api, mediaUrl } from './api'
 
+const SETTINGS_CACHE_KEY = 'hmpppkn.site-settings'
+const THEME_VARS_KEY = 'hmpppkn.theme-vars'
+
 export const THEME_DEFAULTS = {
-  forest: '#43128f',
-  mint: '#c9b6f2',
-  signal: '#ff7a00',
-  paper: '#f5f1fb',
-  ink: '#1c1035',
-  night: '#170a3b',
+  forest: '#9d1424',
+  mint: '#f2c6c2',
+  signal: '#e7a51b',
+  paper: '#faf2ec',
+  ink: '#2b0d12',
+  night: '#1c060a',
   display_font: 'manrope',
   body_font: 'manrope',
   logo_icon: 'letter',
@@ -286,6 +289,12 @@ function applyTheme(theme, identity, displayFonts, bodyFonts) {
 
   Object.entries(variables).forEach(([name, value]) => style.setProperty(name, value))
 
+  try {
+    localStorage.setItem(THEME_VARS_KEY, JSON.stringify(variables))
+  } catch {
+    /* localStorage bisa diblokir; tema tetap diterapkan untuk sesi ini. */
+  }
+
   const meta = document.querySelector('meta[name="theme-color"]')
   if (meta) meta.setAttribute('content', theme.forest)
 
@@ -332,26 +341,56 @@ export function interpolate(text, identity) {
     .replaceAll('{name}', identity.name)
 }
 
+function readCachedSettings() {
+  try {
+    const raw = localStorage.getItem(SETTINGS_CACHE_KEY)
+    if (!raw) return null
+    const parsed = JSON.parse(raw)
+    if (!parsed?.theme) return null
+    return {
+      identity: { ...IDENTITY_DEFAULTS, ...parsed.identity },
+      theme: { ...THEME_DEFAULTS, ...parsed.theme },
+      content: { ...CONTENT_DEFAULTS, ...parsed.content },
+      fonts: Array.isArray(parsed.fonts) ? parsed.fonts : [],
+    }
+  } catch {
+    return null
+  }
+}
+
+function writeCachedSettings(settings) {
+  try {
+    localStorage.setItem(SETTINGS_CACHE_KEY, JSON.stringify(settings))
+  } catch {
+    /* abaikan bila penyimpanan diblokir */
+  }
+}
+
 const SettingsContext = createContext(null)
 
 export function SiteSettingsProvider({ children }) {
-  const [settings, setSettings] = useState({
-    identity: IDENTITY_DEFAULTS,
-    theme: THEME_DEFAULTS,
-    content: CONTENT_DEFAULTS,
-    fonts: [],
-  })
+  const [settings, setSettings] = useState(
+    () =>
+      readCachedSettings() ?? {
+        identity: IDENTITY_DEFAULTS,
+        theme: THEME_DEFAULTS,
+        content: CONTENT_DEFAULTS,
+        fonts: [],
+      },
+  )
 
   const load = useCallback(async () => {
     try {
       const payload = await api('/settings', { auth: false })
       if (payload?.data) {
-        setSettings({
+        const next = {
           identity: { ...IDENTITY_DEFAULTS, ...payload.data.identity },
           theme: { ...THEME_DEFAULTS, ...payload.data.theme },
           content: { ...CONTENT_DEFAULTS, ...payload.data.content },
           fonts: payload.data.fonts ?? [],
-        })
+        }
+        setSettings(next)
+        writeCachedSettings(next)
       }
     } catch {
       /* situs tetap memakai nilai bawaan bila pengaturan belum bisa dimuat */
@@ -368,7 +407,7 @@ export function SiteSettingsProvider({ children }) {
     load()
   }, [load])
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     displayFonts.forEach(ensureFontFace)
     bodyFonts.forEach(ensureFontFace)
     loadFont(displayFonts, settings.theme.display_font)

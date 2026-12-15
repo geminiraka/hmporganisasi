@@ -8,8 +8,31 @@
       name="description"
       content="Portal Kabinet Aksara, OSIS SMA Negeri 1 Wirakarya. Program kerja, agenda, kabar, dan aspirasi siswa dalam satu tempat."
     />
-    <meta name="theme-color" content="#1f4735" />
+    <meta name="theme-color" content="#9d1424" />
     <title>Kabinet Aksara — OSIS SMA Negeri 1 Wirakarya</title>
+    <script>
+      // Terapkan tema terakhir sebelum halaman digambar agar tidak berkedip warna lama.
+      ;(function () {
+        try {
+          var raw = localStorage.getItem('hmpppkn.theme-vars')
+          if (!raw) return
+          var vars = JSON.parse(raw)
+          var root = document.documentElement
+          for (var key in vars) {
+            if (Object.prototype.hasOwnProperty.call(vars, key)) {
+              root.style.setProperty(key, vars[key])
+            }
+          }
+          var cached = JSON.parse(localStorage.getItem('hmpppkn.site-settings') || 'null')
+          if (cached && cached.theme && cached.theme.forest) {
+            var meta = document.querySelector('meta[name="theme-color"]')
+            if (meta) meta.setAttribute('content', cached.theme.forest)
+          }
+        } catch (error) {
+          /* abaikan; tema bawaan sudah merah */
+        }
+      })()
+    </script>
   </head>
   <body>
     <div id="root"></div>
