@@ -14,7 +14,7 @@ agenda berasal dari seeder, bukan data sekolah sungguhan.
 | --- | --- | --- |
 | `api/` | Laravel 13, Sanctum, PostgreSQL Supabase, PHP 8.3+ | 8123 |
 | `web/` | React 19, Vite 8, Tailwind 4, React Router 7 | 5173 |
-| `worker/` | Cloudflare Worker, cron keep-alive Supabase | — |
+| `worker/` | Cloudflare Worker (opsional), keep-alive Supabase | — |
 
 Laravel adalah sumber data, otentikasi, dan pencatatan presensi. Presensi (roster, check-in,
 statistik per divisi, ekspor CSV) ditangani langsung oleh API, tanpa server tambahan. Folder
@@ -324,10 +324,13 @@ Supabase setelah mengganti `GANTI-SANDI-INI!`.
 
 ### 4. Keep-alive Supabase
 
-Supabase Free mempause proyek setelah tidak ada aktivitas. Deploy `worker/` ke Cloudflare
-(masih gratis) mengikuti [`worker/README.md`](worker/README.md) atau `worker/deploy.cmd`.
-Worker memanggil Supabase tiap 3 jam. Bila Cloudflare tidak dipakai, cukup buka situs sekali
-setiap beberapa hari.
+Supabase Free mempause proyek setelah sekitar 7 hari tanpa aktivitas. `api/vercel.json` sudah
+memuat **Vercel Cron** harian (`0 3 * * *`) yang memanggil `/api/health`, sehingga database
+menerima query `select 1` setiap hari. Di Hobby, jadwal cron dibatasi sekali sehari — cukup untuk
+mencegah pause.
+
+Folder `worker/` (Cloudflare) tetap tersedia sebagai alternatif bila ingin ping tiap 3 jam,
+mengikuti [`worker/README.md`](worker/README.md).
 
 ### Troubleshooting
 
