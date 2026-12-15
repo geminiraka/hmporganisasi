@@ -209,6 +209,78 @@ Semua endpoint berada di bawah `/api`.
 
 Layanan Go memakai header `X-Service-Token` dan hanya dipanggil dari Laravel.
 
+## Deploy frontend ke Vercel
+
+Gunakan repo yang benar: **`https://github.com/mdaffaalaudintrenggale/hmpppkn`**, branch `main`.
+Jangan memakai repo/fork lain agar perubahan terbaru ikut ter-deploy.
+
+1. Vercel → **Add New Project** → import repo di atas.
+2. Isi:
+   - **Root Directory:** `web`
+   - **Framework Preset:** `Vite`
+   - **Build Command:** `npm run build`
+   - **Output Directory:** `dist`
+   - **Install Command:** `npm install`
+3. Tambahkan environment variable:
+   ```
+   VITE_API_BASE_URL=https://alamat-api-laravel-anda
+   ```
+   Tanpa `/api` di belakangnya. Kosongkan saat pengembangan lokal.
+4. Deploy. File `web/vercel.json` sudah menangani refresh langsung ke `/admin`,
+   `/superadmin`, `/profil`, dan route lain sehingga tidak lagi 404.
+5. Setiap mengubah environment variable, lakukan **Redeploy**.
+
+Vercel hanya menjalankan frontend React. Login dan data akan menampilkan
+“Permintaan tidak dapat diproses” selama API Laravel belum online atau
+`VITE_API_BASE_URL` belum benar.
+
+### Deploy API Laravel
+
+Vercel tidak bisa menjalankan Laravel/PHP. Deploy folder `api/` ke host PHP 8.3+,
+misalnya Render, Railway, Fly.io, atau VPS. Dockerfile sudah tersedia di
+`api/Dockerfile`.
+
+Contoh Render:
+
+1. **New Web Service** → repo yang sama → **Root Directory** `api` →
+   **Runtime Docker**.
+2. Isi environment:
+   ```
+   APP_ENV=production
+   APP_DEBUG=false
+   APP_KEY=base64:...            # hasil: php artisan key:generate --show
+   APP_URL=https://alamat-api-anda
+   APP_TIMEZONE=Asia/Jakarta
+   DB_CONNECTION=pgsql
+   DB_HOST=aws-0-ap-southeast-2.pooler.supabase.com
+   DB_PORT=5432
+   DB_DATABASE=postgres
+   DB_USERNAME=postgres.uevmgutbavvkfviitufd
+   DB_PASSWORD=...
+   DB_SSLMODE=require
+   SESSION_DRIVER=file
+   CACHE_STORE=file
+   QUEUE_CONNECTION=sync
+   SEED_ACCOUNT_PASSWORD=...
+   FRONTEND_URL=https://alamat-vercel-anda
+   ```
+3. Deploy, lalu buka `https://alamat-api-anda/api/health`. Harus muncul
+   `{"status":"ok","database":"ok"}`.
+4. Salin alamat API ke `VITE_API_BASE_URL` di Vercel, lalu redeploy.
+
+Blueprint Render juga tersedia di `render.yaml` (root repo). Saat membuat Blueprint,
+isi `APP_KEY`, `DB_PASSWORD`, `SEED_ACCOUNT_PASSWORD`, dan `APP_URL` ketika diminta.
+Migrations berjalan otomatis dari Dockerfile.
+
+Jika Vercel masih menampilkan 404 atau akun lama, periksa **Project → Settings → Git**.
+Pastikan repo yang terhubung adalah `mdaffaalaudintrenggale/hmpppkn` branch `main`,
+Root Directory `web`. Hapus lalu impor ulang proyek bila masih memakai repo/fork lain.
+
+Catatan: container Render memiliki penyimpanan sementara, jadi file upload
+(foto/logo/video) hilang saat redeploy. Untuk produksi, pindahkan media ke
+Supabase Storage. Layanan presensi Go juga perlu host terpisah dan diisi ke
+`PRESENSI_URL`.
+
 ## Sebelum dipakai sungguhan
 
 - Ganti `ORG_*`, alamat, surel, telepon, dan Instagram lewat panel superadmin (`/superadmin/pengaturan`).

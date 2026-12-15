@@ -1,5 +1,11 @@
 const TOKEN_KEY = 'aksara.token'
 
+export const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '')
+
+function apiUrl(path) {
+  return `${API_BASE}/api${path}`
+}
+
 export const tokenStore = {
   get() {
     try {
@@ -48,14 +54,14 @@ export async function api(path, { method = 'GET', body, auth = true } = {}) {
 
   let response
   try {
-    response = await fetch(`/api${path}`, {
+    response = await fetch(apiUrl(path), {
       method,
       headers,
       body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
     })
   } catch {
     throw new ApiError(
-      'Server tidak dapat dihubungi. Pastikan API Laravel berjalan di port 8123.',
+      'Server API tidak dapat dihubungi. Periksa koneksi atau konfigurasi VITE_API_BASE_URL.',
       0,
     )
   }
@@ -76,8 +82,12 @@ export async function api(path, { method = 'GET', body, auth = true } = {}) {
       window.dispatchEvent(new Event('auth:expired'))
     }
 
+    const isMissingApi = response.status === 404 && !payload
+
     throw new ApiError(
-      payload?.message || 'Permintaan tidak dapat diproses.',
+      isMissingApi
+        ? 'API tidak ditemukan. Pastikan VITE_API_BASE_URL menunjuk ke server Laravel.'
+        : payload?.message || 'Permintaan tidak dapat diproses.',
       response.status,
       payload?.errors || {},
     )
@@ -89,8 +99,8 @@ export async function api(path, { method = 'GET', body, auth = true } = {}) {
 export function mediaUrl(path) {
   if (!path) return null
   if (/^(https?:|data:|blob:)/.test(path)) return path
-  if (path.startsWith('/api/')) return path
-  return `/api/media/${path.replace(/^\/+/, '')}`
+  if (path.startsWith('/api/')) return `${API_BASE}${path}`
+  return `${API_BASE}/api/media/${path.replace(/^\/+/, '')}`
 }
 
 export async function uploadImage(file, kind = 'general') {
@@ -109,7 +119,7 @@ export async function uploadVideo(file) {
 
 export async function downloadFile(path, filename) {
   const token = tokenStore.get()
-  const response = await fetch(`/api${path}`, {
+  const response = await fetch(apiUrl(path), {
     headers: token ? { Authorization: `Bearer ${token}` } : {},
   })
 
