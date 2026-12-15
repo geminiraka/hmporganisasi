@@ -11,7 +11,6 @@ use App\Models\Period;
 use App\Models\Post;
 use App\Models\Program;
 use App\Models\SiteSetting;
-use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -35,7 +34,7 @@ class DatabaseSeeder extends Seeder
             $events = $this->createEvents();
             $this->createPosts();
             $this->createAspirations();
-            $this->createUsers($members);
+            $this->call(AccountSeeder::class);
             $this->seedAttendance($events, $members);
             SiteSetting::current();
         });
@@ -287,29 +286,6 @@ class DatabaseSeeder extends Seeder
                 'created_at' => now()->subDays($daysAgo),
                 'updated_at' => now()->subDays($daysAgo),
             ]);
-        }
-    }
-
-    private function createUsers(array $members): void
-    {
-        $accounts = [
-            ['Super Admin', 'superadmin@kabinetaksara.sch.id', 'superadmin', null],
-            ['Admin Sekretariat', 'admin@kabinetaksara.sch.id', 'admin', 'ARK-003'],
-            ['Arundhati Prameswari', 'ketua@kabinetaksara.sch.id', 'pengurus', 'ARK-001'],
-            ['Fikri Ramadhan', 'anggota@kabinetaksara.sch.id', 'anggota', 'ARK-109'],
-        ];
-
-        foreach ($accounts as [$name, $email, $role, $memberCode]) {
-            $user = User::create([
-                'name' => $name,
-                'email' => $email,
-                'password' => 'aksara2026',
-                'role' => $role,
-            ]);
-
-            if (isset($members[$memberCode])) {
-                $members[$memberCode]->update(['user_id' => $user->id]);
-            }
         }
     }
 

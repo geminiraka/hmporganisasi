@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\SiteSetting;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
 class SuperAdminTest extends TestCase
@@ -73,6 +74,33 @@ class SuperAdminTest extends TestCase
         $response->assertOk();
         $response->assertJsonPath('data.identity.name', 'Kabinet Aksara');
         $response->assertJsonPath('data.theme.forest', '#43128f');
+    }
+
+    public function test_superadmin_can_create_a_dosen_account_with_a_hashed_password(): void
+    {
+        $superadmin = User::factory()->create(['role' => 'superadmin']);
+
+        $this->actingAs($superadmin, 'sanctum')
+            ->postJson('/api/superadmin/users', [
+                'name' => 'Dosen Pembina',
+                'email' => 'dosen@example.test',
+                'password' => 'Rahasia123!',
+                'role' => 'dosen',
+            ])
+            ->assertCreated()
+            ->assertJsonPath('data.role', 'dosen');
+
+        $user = User::where('email', 'dosen@example.test')->firstOrFail();
+
+        $this->assertNotSame('Rahasia123!', $user->password);
+        $this->assertTrue(Hash::check('Rahasia123!', $user->password));
+
+        $this->postJson('/api/auth/login', [
+            'email' => 'dosen@example.test',
+            'password' => 'Rahasia123!',
+        ])
+            ->assertOk()
+            ->assertJsonStructure(['token', 'user']);
     }
 
     public function test_superadmin_cannot_delete_self(): void

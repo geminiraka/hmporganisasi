@@ -425,7 +425,7 @@ export default function ResourcePage({ resource }) {
             />
           ))}
 
-          <div className="mt-2 flex flex-wrap items-center justify-end gap-3 border-t border-line pt-4 md:col-span-2">
+          <div className="sticky bottom-0 z-10 -mx-5 mt-2 flex flex-wrap items-center justify-end gap-3 border-t border-line bg-paper-2 px-5 pb-1 pt-4 md:col-span-2 md:-mx-7 md:px-7">
             <button type="button" onClick={closeForm} className="btn btn-secondary">
               Batal
             </button>

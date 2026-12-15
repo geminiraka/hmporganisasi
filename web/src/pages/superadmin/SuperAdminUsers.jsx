@@ -8,6 +8,7 @@ const roleOptions = [
   { value: 'superadmin', label: 'Superadmin' },
   { value: 'admin', label: 'Admin sekretariat' },
   { value: 'pengurus', label: 'Pengurus' },
+  { value: 'dosen', label: 'Dosen pembina' },
   { value: 'anggota', label: 'Anggota' },
 ]
 
@@ -15,6 +16,7 @@ const roleStyles = {
   superadmin: 'bg-signal-soft text-signal-ink',
   admin: 'bg-mint-soft text-forest',
   pengurus: 'bg-[#dcecf7] text-[#1d5b7a]',
+  dosen: 'bg-paper-3 text-ink-2',
   anggota: 'bg-paper-3 text-ink-2',
 }
 
@@ -350,7 +352,7 @@ export default function SuperAdminUsers() {
             </span>
           </label>
 
-          <div className="mt-2 flex flex-wrap items-center justify-end gap-3 border-t border-line pt-4 md:col-span-2">
+          <div className="sticky bottom-0 z-10 -mx-5 mt-2 flex flex-wrap items-center justify-end gap-3 border-t border-line bg-paper-2 px-5 pb-1 pt-4 md:col-span-2 md:-mx-7 md:px-7">
             <button type="button" onClick={closeForm} className="btn btn-secondary">
               Batal
             </button>

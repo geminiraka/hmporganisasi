@@ -173,7 +173,7 @@ export function Modal({ open, onClose, title, description, children, wide = fals
         role="dialog"
         aria-modal="true"
         aria-labelledby="dialog-title"
-        className={`animate-pop no-scrollbar max-h-[92vh] w-full overflow-y-auto rounded-t-[1.75rem] border border-line bg-paper-2 shadow-lift md:max-h-[88vh] md:rounded-[1.75rem] ${
+        className={`animate-pop max-h-[92vh] w-full overflow-y-auto rounded-t-[1.75rem] border border-line bg-paper-2 shadow-lift md:max-h-[88vh] md:rounded-[1.75rem] ${
           wide ? 'md:max-w-4xl' : 'md:max-w-2xl'
         }`}
       >

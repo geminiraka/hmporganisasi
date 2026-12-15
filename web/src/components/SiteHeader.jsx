@@ -192,7 +192,7 @@ export default function SiteHeader() {
         <nav
           id="menu-seluler"
           aria-label="Navigasi seluler"
-          className="no-scrollbar animate-dropdown absolute inset-x-0 top-full max-h-[calc(100vh-76px)] overflow-y-auto border-b border-line bg-paper-2 shadow-lift xl:hidden"
+          className="animate-dropdown absolute inset-x-0 top-full max-h-[calc(100vh-76px)] overflow-y-auto border-b border-line bg-paper-2 shadow-lift xl:hidden"
         >
           <div className="wrap py-5">
             <div className="grid grid-cols-2 gap-2">

@@ -7,11 +7,12 @@ use App\Models\Member;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 
 class UserController extends Controller
 {
-    private const ROLES = ['superadmin', 'admin', 'pengurus', 'anggota'];
+    private const ROLES = ['superadmin', 'admin', 'pengurus', 'dosen', 'anggota'];
 
     public function index()
     {
@@ -31,7 +32,7 @@ class UserController extends Controller
             $user = User::create([
                 'name' => $payload['name'],
                 'email' => $payload['email'],
-                'password' => $payload['password'],
+                'password' => Hash::make($payload['password']),
                 'role' => $payload['role'],
             ]);
 
@@ -66,7 +67,7 @@ class UserController extends Controller
                 'name' => $payload['name'],
                 'email' => $payload['email'],
                 'role' => $payload['role'],
-                ...($payload['password'] ? ['password' => $payload['password']] : []),
+                ...($payload['password'] ? ['password' => Hash::make($payload['password'])] : []),
             ]);
 
             Member::where('user_id', $user->id)

@@ -6,6 +6,12 @@ export default function MemberLayout() {
   const { user, logout } = useAuth()
   const { identity } = useSiteSettings()
   const location = useLocation()
+  const dashboardLabel =
+    user?.role === 'dosen'
+      ? 'Dasbor dosen pembina'
+      : user?.role === 'anggota'
+        ? 'Dasbor anggota'
+        : 'Dasbor pengurus'
 
   return (
     <div className="min-h-screen bg-paper">
@@ -16,7 +22,7 @@ export default function MemberLayout() {
               {identity.short}
             </Link>
             <span className="hidden text-[9px] font-bold uppercase tracking-[0.16em] text-ink-3 sm:block">
-              Dasbor pengurus
+              {dashboardLabel}
             </span>
           </div>
 
@@ -51,7 +57,7 @@ export default function MemberLayout() {
 
       <footer className="mt-16 border-t border-line py-6 text-xs text-ink-3">
         <div className="wrap flex flex-wrap justify-between gap-3">
-          <span>Dasbor internal pengurus. Kode presensi jangan dibagikan ke luar kepengurusan.</span>
+          <span>Dasbor internal. Kode presensi jangan dibagikan ke luar kepengurusan.</span>
           <Link to="/masuk" className="hover:text-forest">
             Bantuan akun
           </Link>

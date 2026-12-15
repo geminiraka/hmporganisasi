@@ -62,12 +62,14 @@ Jika `api/.env` belum ada:
 cd api
 Copy-Item .env.example .env
 C:\xampp\php\php.exe artisan key:generate
+# isi SEED_ACCOUNT_PASSWORD di .env untuk kata sandi akun awal
 C:\xampp\php\php.exe artisan migrate --seed
 ```
 
 Seeder membuat basis data demo, 39 anggota, 8 divisi, 12 program, 7 agenda, 6 kabar, dan 6
-aspirasi. Tanggal agenda dihitung relatif terhadap waktu seed, jadi jalankan
-`php artisan migrate:fresh --seed` bila demo sudah lama dan agenda terlihat kosong.
+aspirasi, serta lima akun awal (superadmin, sekretariat, ketua, dosen, anggota). Tanggal agenda
+dihitung relatif terhadap waktu seed, jadi jalankan `php artisan migrate:fresh --seed` bila demo
+sudah lama dan agenda terlihat kosong.
 
 Jika dependensi belum terpasang:
 
@@ -138,16 +140,18 @@ npm.cmd run deploy
 4. Untuk pengembangan offline, `DB_CONNECTION=sqlite` masih bisa dipakai dengan
    `api/database/database.sqlite`.
 
-## Akun demo
+## Akun awal
 
-Kata sandi keempatnya `aksara2026`.
+Akun dibuat oleh `AccountSeeder`. Kata sandi diambil dari `SEED_ACCOUNT_PASSWORD` di `api/.env`
+(tidak di-commit); ganti setelah login pertama lewat **Superadmin → Pengguna**.
 
 | Peran | Surel | Akses |
 | --- | --- | --- |
-| Superadmin | `superadmin@kabinetaksara.sch.id` | Panel superadmin, tema situs, pengguna, seluruh CRUD |
-| Admin | `admin@kabinetaksara.sch.id` | Panel admin, CRUD, aspirasi, presensi |
-| Pengurus | `ketua@kabinetaksara.sch.id` | Dasbor anggota dan presensi |
-| Anggota | `anggota@kabinetaksara.sch.id` | Dasbor anggota dan presensi |
+| Superadmin | `superadmin@hmpppkn.ac.id` | Panel superadmin, tema situs, pengguna, seluruh CRUD |
+| Admin sekretariat | `sekretariat@hmpppkn.ac.id` | Panel admin, CRUD, aspirasi, presensi |
+| Ketua | `ketua@hmpppkn.ac.id` | Dasbor pengurus dan presensi |
+| Dosen pembina | `dosen@hmpppkn.ac.id` | Dasbor dosen dan presensi |
+| Anggota | `anggota@hmpppkn.ac.id` | Dasbor anggota dan presensi |
 
 ## Panel superadmin
 
@@ -211,7 +215,7 @@ Layanan Go memakai header `X-Service-Token` dan hanya dipanggil dari Laravel.
   Nilai awal tetap dibaca dari `api/config/organisasi.php` atau `.env`; `web/src/content/site.js` hanya
   menjadi cadangan bila API belum bisa dihubungi.
 - Atur zona waktu lewat `APP_TIMEZONE` (bawaan `Asia/Jakarta`) agar jadwal agenda tampil sesuai WIB.
-- Ganti kata sandi akun demo dan `PRESENSI_TOKEN`; jangan pakai token contoh.
+- Ganti kata sandi akun awal dan `PRESENSI_TOKEN`; jangan pakai token contoh.
 - Set `APP_ENV=production`, `APP_DEBUG=false`, dan `APP_KEY` yang baru.
 - Pindah dari SQLite ke MySQL/PostgreSQL bila trafik dan jumlah penulis bertambah.
 - Jalankan `npm.cmd run build` lalu sajikan `web/dist` dari web server. Atur proxy `/api` ke

@@ -61,13 +61,17 @@ export default function Dashboard() {
   const history = data?.history ?? []
   const upcoming = data?.upcoming ?? []
   const nextEvent = upcoming[0]
+  const greetingName =
+    user?.role === 'dosen'
+      ? user?.name
+      : member?.name?.split(' ')[0] || user?.name?.split(' ')[0] || 'pengurus'
 
   return (
     <>
       <header className="mt-4 flex flex-wrap items-end justify-between gap-5 border-b border-line pb-6">
         <div>
           <h1 className="display text-[clamp(2.2rem,4.5vw,3.5rem)]">
-            Halo, {member?.name?.split(' ')[0] || user?.name?.split(' ')[0] || 'pengurus'}.
+            Halo, {greetingName}.
           </h1>
           <p className="mt-2 text-sm text-ink-2">
             {member

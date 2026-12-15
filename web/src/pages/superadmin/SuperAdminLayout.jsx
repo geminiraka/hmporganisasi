@@ -115,7 +115,7 @@ export default function SuperAdminLayout() {
           </Link>
         </div>
 
-        <nav aria-label="Menu superadmin" className="no-scrollbar flex-1 overflow-y-auto py-5">
+        <nav aria-label="Menu superadmin" className="flex-1 overflow-y-auto py-5">
           <Navigation />
         </nav>
 
